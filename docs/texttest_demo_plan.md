@@ -15,6 +15,7 @@ The Maven build stays as it is.
 - MariaDB is running with a passwordless root user and an empty `master` database. That's exactly
   what dbtext expects.
 - Gradle builds on JDK 26.
+- Edge 159 is installed (used by Stage 4).
 
 ## Stage 1: a Java test rig
 
@@ -164,8 +165,8 @@ Shows a web page as a readable text diff.
   pet, book a visit. Pages are saved at checkpoints and printed as text with html2ascii.
 - The demo should show html2ascii's limits too: it doesn't show what you typed into a field, and form
   state needs printing separately.
-- **Needs installing:** the `selenium` and `uitext` Python packages. Edge is installed; Chrome isn't,
-  but Selenium can download it.
+- **Needs installing:** the `selenium` and `uitext` Python packages (done, see below). Edge is
+  installed; Chrome isn't, but Selenium can download it.
 - The templates only have a few element ids, so the use cases would have to find elements in more
   fragile ways.
 
@@ -184,7 +185,15 @@ works, and what a printout doesn't show, is in `src/test/texttest/README.md`.
   empty, and `add_pet_name_taken` prints its form state to stdout with `print_form_state()`.
 - `data-test-id` added to buttons and links only (Decision 3). Form fields already have stable
   ids from `th:field`, and the steps use those.
+- Each step that loads a page clicks and then waits for the old page to go and the new one to
+  finish loading, never a fixed sleep. A wait that times out after 30 seconds says on `stderr`
+  what it was waiting for.
+- The browser's language is pinned to English (`--lang=en-US` and `Accept-Language`), and the
+  window is 1920x1080 whether headless or visible, so the pages are the same on every machine.
 - The browser console's warnings and errors go to `stderr`. None so far.
+- The step names come from the user's actions (`find_owners_by_last_name`, `start_adding_pet`,
+  `start_booking_visit`...), and links that depend on data take their id from it
+  (`owner Betty Davis`, `add-visit Leo`).
 - `selenium` and `uitext` added to `pyproject.toml`. Selenium Manager fetched `msedgedriver`.
 - The suite takes about 50 seconds. Two runs gave identical results.
 
@@ -216,12 +225,17 @@ Skills: `texttest-running-tests`, `texttest-ci`.
   (CaptureMock is the only dependency). The `.venv` is git-ignored.
 - `./gradlew texttest` builds what the rigs need and runs every suite without prompts, and a failing
   test fails the build. **Done:** it depends on `testRig` and `bootJar`, and needs `texttestc` and
-  `uv` on the PATH, and since Stage 4 Edge. It runs the `web` suite on H2 only; the MariaDB version is run by hand
+  `uv` on the PATH, and since Stage 4 Edge. It runs `pets`, `gui`, and the `web` suite on H2
+  only; the MariaDB version is run by hand
   (`texttestc -d src/test/texttest -a web -v mariadb -con`), see Decision 5.
 - Since Stage 3, `pyproject.toml` also has `dbtext` and `pyodbc`. Only the MariaDB version
-  imports them.
-- Optional: a GitHub Actions job running Stages 1–2, with JUnit results and the sandboxes kept as
-  artifacts. Stage 3 would also need a MySQL service in CI.
+  imports them. Since Stage 4 it also has `selenium` and `uitext`, which only the `gui` rig and
+  its `html2ascii` printouts use.
+- Optional: a GitHub Actions job running Stages 1, 2 and 4, with JUnit results and the
+  sandboxes kept as artifacts. Stage 3 would also need a MySQL service in CI, and Stage 4 needs
+  Edge on the agent: GitHub's Linux runners come with Chrome, so either install Edge there or
+  let the rig use Chrome on CI (the steps would be the same; Chrome would need its own approved
+  pages only if it printed them differently).
 - A `README.md` in `src/test/texttest` lists what each suite demonstrates and how to run and approve
   it. What each suite covers, what's left to unit tests and what isn't tested goes in the
   project's [test strategy](test_strategy.md), not in the suites.
@@ -231,6 +245,12 @@ Skills: `texttest-running-tests`, `texttest-ci`.
 Build one stage at a time and stop after each so the first results can be reviewed and approved.
 Approving decides what the tests check, so it's done by a person. Stages 1 and 2 need no installs.
 
+All four stages are now built. What's left:
+- approve the three `db_petclinic_created.web.mariadb` results (Stage 3);
+- approve the `gui` results, and the six `web` tests' pages that changed with the templates
+  (Stage 4), then commit Stage 4;
+- optional: the CI job (see "Running all of it").
+
 ## Decisions
 
 1. **Stages:** built one at a time, each only when asked for. Nothing is built ahead.
@@ -238,7 +258,8 @@ Approving decides what the tests check, so it's done by a person. Stages 1 and 2
    `dbtext`/`pyodbc` for Stage 3, `selenium`/`uitext` for Stage 4), not before.
 3. **Element ids:** Stage 4 adds `data-test-id` attributes to the Thymeleaf templates in
    `src/main/resources/templates`, so the use cases can find elements by stable ids. The templates
-   aren't changed before Stage 4.
+   aren't changed before Stage 4. Done: only buttons and links got one, since form fields already
+   have stable ids from `th:field`. Any template change shows in the `web` suite's pages too.
 4. **Browser:** Edge, the one installed (decided at the start of Stage 4). Chrome, downloaded by
    Selenium, was the other option; it's more common on Linux CI agents.
 5. **MariaDB stays an opt-in version** (decided after Stage 3 was built). The MariaDB tests run
