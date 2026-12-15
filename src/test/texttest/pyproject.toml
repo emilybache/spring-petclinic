@@ -7,6 +7,8 @@ dependencies = [
     "capturemock>=2.11",
     "dbtext>=2.3.1",
     "pyodbc>=5.5.0",
+    "selenium>=4.55.0",
+    "uitext>=1.4.0",
 ]
 
 [tool.uv]

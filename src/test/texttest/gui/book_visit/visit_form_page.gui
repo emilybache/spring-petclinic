@@ -1,0 +1,30 @@
+
+(Navigation:
+->  Button '':fa-home: Home->  
+:fa-search: Find Owners->  
+:fa-th-list: Veterinarians->  
+:fa-exclamation-triangle: Error->  
+)
+
+New Visit
+=========
+
+*Pet*
+_______________________________________
+Name  Birth Date  Type  Owner
+_______________________________________
+Leo   2010-09-07  cat   George Franklin
+_______________________________________
+Date
+=== ===
+:fa-ok:
+Description
+=== ===
+:fa-ok:
+Button 'Add Visit'
+*Previous Visits*
+_________________
+Date  Description
+_________________
+Image 'spring-logo.svg'
+

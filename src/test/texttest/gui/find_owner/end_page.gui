@@ -1,0 +1,27 @@
+
+(Navigation:
+->  Button '':fa-home: Home->  
+:fa-search: Find Owners->  
+:fa-th-list: Veterinarians->  
+:fa-exclamation-triangle: Error->  
+)
+
+Owner Information
+=================
+
+Name       *Betty Davis*
+Address    638 Cardinal Ave.
+City       Sun Prairie
+Telephone  6085551749
+Edit Owner->  Add New Pet->  
+
+Pets and Visits
+===============
+
+Name Basil Birth Date 2012-08-06 Type hamster  _______________________
+                                               Visit Date  Description
+                                               _______________________
+                                               Edit Pet    Add Visit
+                                               _______________________
+Image 'spring-logo.svg'
+

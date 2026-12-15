@@ -16,7 +16,7 @@ All tests are in `src/test`: JUnit tests in `src/test/java/org/springframework/s
 | **Repository tests** | Queries and saving through the JPA repositories (`@DataJpaTest`) | `service/ClinicServiceTests` | nothing (H2 in memory) |
 | **Application tests** | The whole application started on a random port, on H2 (`@SpringBootTest`) | `PetClinicIntegrationTests`, `PetClinicConcurrencyTests`, `system/CrashControllerIntegrationTests` | nothing |
 | **Database tests** | The application on MySQL or Postgres instead of H2 | `MySqlIntegrationTests` (Testcontainers), `PostgresIntegrationTests` (Docker Compose), `MySqlLocalIntegrationTests` (a server that's already running) | Docker, or for the last one a MySQL/MariaDB server and `MYSQL_URL`. Without them they're skipped |
-| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` (a Java rig, no Spring); `src/test/texttest/web` (the running application, over HTTP, on H2, or on MariaDB with `-v mariadb`) | TextTest (`texttestc` on the PATH); for `web` also uv; for `-v mariadb` a MariaDB server and a MySQL ODBC driver |
+| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` (a Java rig, no Spring); `src/test/texttest/web` (the running application, over HTTP, on H2, or on MariaDB with `-v mariadb`); `src/test/texttest/gui` (the running application in a browser) | TextTest (`texttestc` on the PATH); for `web` and `gui` also uv; for `gui` Microsoft Edge; for `-v mariadb` a MariaDB server and a MySQL ODBC driver |
 
 ## Choosing a kind
 
@@ -115,6 +115,33 @@ Not tested:
 - **A visit on or before today.** As with pets' birth dates, the controller compares with the
   real clock, so `add_visit` books one in 2099.
 
+### The application in a browser
+
+The approval tests in `src/test/texttest/gui` use the application the way a person does, in
+headless Edge: each test is a short use case, and each page it reaches is printed as text with
+html2ascii. They check what the pages say, the links and buttons a user follows, and that the
+browser shows no JavaScript errors. Like the `web` tests, they overlap with other tests on
+purpose, as a demonstration.
+
+| Scenario | Tested by |
+|---|---|
+| the welcome page | approval test `gui/welcome` |
+| finding owners by last name, then opening one from the list | approval test `gui/find_owner` |
+| adding a pet from the owner's page, with "New Pet has been Added" | approval test `gui/add_pet` |
+| a pet name the owner already uses: the form again, with its values kept | approval test `gui/add_pet_name_taken` |
+| booking a visit from the owner's page | approval test `gui/book_visit` |
+
+The approval tests show some behaviour worth knowing about:
+- The owner's page hides its success message after 3 seconds, so the tests save it as soon as
+  it has loaded.
+
+Not tested:
+- **What's in a field, from the page printout.** html2ascii never prints a field's value, or
+  which option a drop-down has. `add_pet_name_taken` prints them separately.
+- **How the pages look**: layout, colours, what the stylesheet hides. The printouts show what a
+  page says, not how it's drawn.
+- **Other browsers**, and other window sizes (the tests use 1920x1080).
+
 ## Running the tests
 
 | What | Command |
@@ -123,6 +150,7 @@ Not tested:
 | The full build, with every check | `./gradlew build` (or `./mvnw verify`) |
 | The MySQL test against a server that's already running, e.g. a local MariaDB | set `MYSQL_URL=jdbc:mariadb://localhost/petclinic`, then `./gradlew test`. Create the database and user first with `src/main/resources/db/mysql/user.sql` |
 | The TextTest approval tests | `./gradlew texttest`; to view and approve differences, see `src/test/texttest/README.md` |
+| The `gui` approval tests alone | `texttestc -d src/test/texttest -a gui -con`, after `./gradlew bootJar`. Needs Microsoft Edge |
 | The `web` approval tests on MariaDB | `texttestc -d src/test/texttest -a web -v mariadb -con`, after `./gradlew bootJar`. Needs a local MariaDB server with a passwordless `root` and an empty `master` database, and a MySQL ODBC driver; see `src/test/texttest/README.md` |
 
 ## Known oddities

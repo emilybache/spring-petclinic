@@ -151,8 +151,8 @@ Different from what was planned:
 - The dialect workaround stays in the rig for now; the app's dependencies are unchanged.
 - **Not tried yet:** the "Database setup run", and a test with its own starting data.
 
-Status: built, not committed. The three `db_petclinic_created.web.mariadb` results are still to
-be approved.
+Status: committed. The three `db_petclinic_created.web.mariadb` results are still to be
+approved.
 
 ## Stage 4: the GUI in a browser
 
@@ -169,6 +169,44 @@ Shows a web page as a readable text diff.
 - The templates only have a few element ids, so the use cases would have to find elements in more
   fragile ways.
 
+**Built** as suite `gui` (in `src/test/texttest/gui`), on headless Edge (Decision 4). How it
+works, and what a printout doesn't show, is in `src/test/texttest/README.md`.
+
+- `gui_rig.py` starts the application like the `web` rig, from the jar on a free port with a
+  fresh H2 database, then opens Edge and runs the test's `use_case.py`. The code that starts the
+  application moved out of `web/petclinic_rig.py` into `petclinic_server.py`, which both rigs
+  share.
+- 5 tests: `welcome` (no use case), `find_owner`, `add_pet`, `add_pet_name_taken`, `book_visit`.
+  Each saves a start and an end page, and `find_owner` and `book_visit` save one checkpoint each.
+- Pages are printed with `html2ascii`, run with `uv run` like the rigs, so the same config works
+  on Windows and Linux (no `config.gui.posix`).
+- The demo of html2ascii's limits: `book_visit`'s `visit_form_page` shows a filled-in form as
+  empty, and `add_pet_name_taken` prints its form state to stdout with `print_form_state()`.
+- `data-test-id` added to buttons and links only (Decision 3). Form fields already have stable
+  ids from `th:field`, and the steps use those.
+- The browser console's warnings and errors go to `stderr`. None so far.
+- `selenium` and `uitext` added to `pyproject.toml`. Selenium Manager fetched `msedgedriver`.
+- The suite takes about 50 seconds. Two runs gave identical results.
+
+Different from what was planned:
+
+- **The template change fails the `web` suite.** Its pages are raw HTML, so each one now shows
+  the new `data-test-id` attributes (checked: nothing else differs). Six `web` tests need their
+  pages approved again; `vets_json` still passes.
+- **Things the printouts show that aren't obvious:**
+  - the menu's toggle button, which CSS hides in a wide window, prints as `Button ''`;
+  - the owner's page hides its success message after 3 seconds, so the page has to be saved
+    straight after it loads. Two runs agreed, but this is the most likely cause if a test ever
+    becomes flaky.
+- Dates are set in date fields with JavaScript rather than typed, because what to type depends
+  on the browser's locale.
+- `./gradlew texttest` now runs `gui` too, so it needs Edge as well as Java and uv.
+- **Not tried yet:** watching a test in a visible browser (`USECASE_REPLAY_DELAY`), and Edge on
+  Linux.
+
+Status: built, not committed. Every `gui` result, and the `web` pages that changed, are still
+to be approved.
+
 ## Running all of it
 
 Skills: `texttest-running-tests`, `texttest-ci`.
@@ -178,7 +216,7 @@ Skills: `texttest-running-tests`, `texttest-ci`.
   (CaptureMock is the only dependency). The `.venv` is git-ignored.
 - `./gradlew texttest` builds what the rigs need and runs every suite without prompts, and a failing
   test fails the build. **Done:** it depends on `testRig` and `bootJar`, and needs `texttestc` and
-  `uv` on the PATH. It runs the `web` suite on H2 only; the MariaDB version is run by hand
+  `uv` on the PATH, and since Stage 4 Edge. It runs the `web` suite on H2 only; the MariaDB version is run by hand
   (`texttestc -d src/test/texttest -a web -v mariadb -con`), see Decision 5.
 - Since Stage 3, `pyproject.toml` also has `dbtext` and `pyodbc`. Only the MariaDB version
   imports them.
@@ -201,8 +239,8 @@ Approving decides what the tests check, so it's done by a person. Stages 1 and 2
 3. **Element ids:** Stage 4 adds `data-test-id` attributes to the Thymeleaf templates in
    `src/main/resources/templates`, so the use cases can find elements by stable ids. The templates
    aren't changed before Stage 4.
-4. **Browser:** decided at the start of Stage 4 (the installed Edge, or Chrome downloaded by
-   Selenium).
+4. **Browser:** Edge, the one installed (decided at the start of Stage 4). Chrome, downloaded by
+   Selenium, was the other option; it's more common on Linux CI agents.
 5. **MariaDB stays an opt-in version** (decided after Stage 3 was built). The MariaDB tests run
    only with `-v mariadb`, so they don't show in a plain run of the GUI or console, and
    `./gradlew texttest` doesn't run them. That's a known cost: they're easy to forget. The

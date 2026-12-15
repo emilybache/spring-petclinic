@@ -11,12 +11,14 @@ The plan for these suites is in [docs/texttest_demo_plan.md](../../../docs/textt
 | [`pets`](pets) | `pets` | A Java test rig for library code: the "Add New Pet" form rules, without starting Spring |
 | [`web`](web) | `web` | The whole application over HTTP: CaptureMock records requests once, then replays them to the real server on every run |
 | [`web`](web), `-v mariadb` | `web` | The same tests on MariaDB, each with a private database loaded from JSON files, and the rows each test changed as results (dbtext) |
+| [`gui`](gui) | `gui` | The application in a real browser (headless Edge, driven by Selenium): each test is a short use case, and each page is printed as text with html2ascii |
 
 ## Running
 
 You need TextTest (`texttestc` on the PATH), a JDK 17 or newer, and for the `web` suite
 [uv](https://docs.astral.sh/uv/), which installs the Python rig's packages (`pyproject.toml` in
-this folder) the first time it runs.
+this folder) the first time it runs. The `gui` suite also needs Microsoft Edge; Selenium
+downloads the matching driver (`msedgedriver`) the first time, so that run needs the network.
 
 ```
 ./gradlew texttest
@@ -157,3 +159,55 @@ The requests are plain text, so a new test can be made from recorded ones. `add_
 is the request from `add_owner` followed by a search, copied from `find_owners_by_last_name` and
 changed to the new owner's last name. Write only the `<-CLI:` lines and their `--HEA:` headers,
 run the test, read the answers it gets, and approve them.
+
+## How the `gui` suite works
+
+Each test is something a user does in the browser, and the pages they saw.
+
+- `gui/gui_rig.py` starts the application as the `web` rig does (the code that does it is
+  shared, in `petclinic_server.py`): from the jar, on a free port, with a fresh H2 database,
+  so the tests run in parallel without seeing each other's data. It opens headless Edge on the
+  welcome page and runs the test's `use_case.py`.
+- A use case is a few lines in the user's words:
+  ```python
+  go_to_find_owners()
+  find_owners_by_last_name("Franklin")
+  start_adding_pet()
+  enter_pet_details("Fluffy", "2020-05-17", "hamster")
+  submit_pet()
+  ```
+  How each step is done is in `gui/step_definitions.py`, the only file that knows about Selenium
+  and the page's markup. To write a test, make a folder with a `use_case.py`, add it to
+  `testsuite.gui`, run it, read the pages, and approve them. If a user action is missing, add a
+  step. `welcome` has no use case: it just opens the welcome page.
+- Steps find buttons and links by a `data-test-id` attribute, added to the templates in
+  `src/main/resources/templates` for these tests (`find-owner`, `add-pet`,
+  `owner George Franklin`, `add-visit Leo`...), and form fields by the id Thymeleaf gives
+  them (`lastName`, `birthDate`, `type`...). Keep those when changing a template.
+- The page is saved when the test starts, when it ends (also when a step failed) and wherever
+  the use case says `checkpoint("<name>")`, as `<name>_page.html`. `config.gui` passes each
+  one through `html2ascii` (from the uitext package), which prints the page as text: headings,
+  tables, buttons, `=== ===` for a field, `:fa-search:` for an icon. That's the result,
+  `<name>_page.gui`.
+- Warnings and errors in the browser's console go to `stderr`, so a JavaScript error fails the
+  test even if the page looks fine.
+- To watch a test, set `USECASE_REPLAY_DELAY` (seconds to wait before each action) for one
+  test: the browser is then visible. E.g. in Git Bash:
+  `USECASE_REPLAY_DELAY=1 texttestc -d src/test/texttest -a gui -con -t '^add_pet$'`.
+
+Know what a printout doesn't show before approving one:
+- **What's in a field.** html2ascii never prints a field's value: `book_visit`'s
+  `visit_form_page` shows the date and description fields empty, though they were filled in.
+  A drop-down prints all its options, not the one chosen. When the values matter, the use case
+  calls `print_form_state()`, which prints each field's value to `stdout`, as
+  `add_pet_name_taken` does.
+- **Whether CSS hides something.** Only elements hidden in the HTML itself are left out. The
+  menu's toggle button, which the stylesheet hides in a wide window, prints as `Button ''`.
+- **Things that change with time.** The owner's page hides its "New Pet has been Added"
+  message after 3 seconds (with an inline `display:none`, which html2ascii does obey). The page
+  is saved as soon as it has loaded, so the message is there, but a step that waited before
+  saving would lose it.
+- Dates are set in date fields directly, as `yyyy-mm-dd`, not typed: what to type depends on
+  the browser's locale.
+- If a printout stops early, look in the sandbox's `framework_tmp/*.collate_errs`: html2ascii
+  stops at some markup it can't read, without failing.

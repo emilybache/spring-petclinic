@@ -1,0 +1,33 @@
+
+(Navigation:
+->  Button '':fa-home: Home->  
+:fa-search: Find Owners->  
+:fa-th-list: Veterinarians->  
+:fa-exclamation-triangle: Error->  
+)
+
+Owner Information
+=================
+
+New Pet has been Added
+Name       *George Franklin*
+Address    110 W. Liberty St.
+City       Madison
+Telephone  6085551023
+Edit Owner->  Add New Pet->  
+
+Pets and Visits
+===============
+
+Name Fluffy Birth Date 2020-05-17 Type hamster  _______________________
+                                                Visit Date  Description
+                                                _______________________
+                                                Edit Pet    Add Visit
+                                                _______________________
+Name Leo Birth Date 2010-09-07 Type cat         _______________________
+                                                Visit Date  Description
+                                                _______________________
+                                                Edit Pet    Add Visit
+                                                _______________________
+Image 'spring-logo.svg'
+

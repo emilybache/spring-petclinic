@@ -1,0 +1,26 @@
+
+(Navigation:
+->  Button '':fa-home: Home->  
+:fa-search: Find Owners->  
+:fa-th-list: Veterinarians->  
+:fa-exclamation-triangle: Error->  
+)
+
+New Pet
+=======
+
+Owner
+George Franklin
+Name
+=== ===
+:fa-remove: is already in use
+Birth Date
+=== ===
+:fa-ok:
+Type
+Dropdown (
+bird, cat, dog, hamster, lizard, snake)
+:fa-ok:
+Button 'Add New Pet'
+Image 'spring-logo.svg'
+

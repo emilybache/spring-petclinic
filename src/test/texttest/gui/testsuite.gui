@@ -1,0 +1,6 @@
+# Each test is a use case, in use_case.py. A test without one just opens the welcome page.
+welcome
+find_owner
+add_pet
+add_pet_name_taken
+book_visit

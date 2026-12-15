@@ -21,20 +21,16 @@ While recording, these environment variables apply:
 
 import os
 import re
-import shutil
-import socket
-import subprocess
 import sys
-import threading
 import time
 import webbrowser
 from pathlib import Path
 
 import capturemock
 
-PROJECT_ROOT = Path(__file__).resolve().parents[4]
-READY_MESSAGE = "Started PetClinicApplication"
-START_TIMEOUT = 120
+# petclinic_server.py, which starts the application, is shared with the 'gui' suite's rig
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from petclinic_server import find_free_port, start_petclinic, stop_petclinic
 
 # A browser fetches these as well as the pages. They aren't what the tests are about, and
 # would fill the recording with CSS, fonts and images, so they're removed from it.
@@ -87,66 +83,6 @@ def main():
     if recording:
         drop_static_requests(record_file)
     split_out_pages(record_file)
-
-
-def find_free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-def find_java():
-    java = shutil.which("java")
-    if java:
-        return java
-    java_home = os.getenv("JAVA_HOME")
-    if java_home:
-        return str(Path(java_home) / "bin" / "java")
-    sys.exit("Can't find Java: put it on the PATH or set JAVA_HOME")
-
-
-def find_jar():
-    jars = [jar for jar in (PROJECT_ROOT / "build" / "libs").glob("spring-petclinic-*.jar")
-            if not jar.name.endswith("-plain.jar")]
-    if len(jars) != 1:
-        sys.exit(f"Expected one PetClinic jar in build/libs, found {len(jars)}: run 'gradlew bootJar'")
-    return jars[0]
-
-
-def start_petclinic(port, spring_arguments):
-    # The recordings leave out the browser's Accept-Language, so the application answers in
-    # its default language: pinned here, so that it's English on every machine.
-    command = [find_java(), "-Duser.language=en", "-Duser.country=US", "-jar", str(find_jar()),
-               f"--server.port={port}", "--server.address=127.0.0.1", *spring_arguments]
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")
-    ready = threading.Event()
-    # Keep reading the log for as long as the application runs, so the pipe never fills up
-    # and the log of a failed request is there to read.
-    threading.Thread(target=copy_log, args=(process, ready), daemon=True).start()
-    deadline = time.monotonic() + START_TIMEOUT
-    while not ready.wait(0.5):
-        if process.poll() is not None or time.monotonic() > deadline:
-            stop_petclinic(process)
-            sys.exit(f"PetClinic didn't start within {START_TIMEOUT} seconds: see petclinic.log")
-    return process
-
-
-def copy_log(process, ready):
-    with open("petclinic.log", "w", encoding="utf-8") as log:
-        for line in process.stdout:
-            log.write(line)
-            log.flush()
-            if READY_MESSAGE in line:
-                ready.set()
-
-
-def stop_petclinic(process):
-    process.terminate()
-    try:
-        process.wait(timeout=30)
-    except subprocess.TimeoutExpired:
-        process.kill()
 
 
 def wait_until_idle(record_file):

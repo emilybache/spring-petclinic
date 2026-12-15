@@ -24,7 +24,7 @@
     <div class="form-group">
       <div class="col-sm-offset-2 col-sm-10">
         <button th:with="text=${pet['new']} ? #{addNewPet} : #{editPet}" class="btn btn-primary" type="submit"
-          th:text="${text}">Add Pet</button>
+          data-test-id="submit-pet" th:text="${text}">Add Pet</button>
       </div>
     </div>
   </form>
