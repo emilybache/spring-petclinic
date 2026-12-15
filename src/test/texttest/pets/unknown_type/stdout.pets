@@ -1,0 +1,13 @@
+Owner: George Franklin
+Pets:
+  Leo (cat, born 2010-09-07, id 1)
+
+Submitted form:
+  name=Max
+  birthDate=2012-09-04
+  type=dragon
+
+Next page: pets/createOrUpdatePetForm
+Errors:
+  type: Failed to convert property value of type 'java.lang.String' to required type 'org.springframework.samples.petclinic.owner.PetType' for property 'type'; Failed to convert from type [java.lang.String] to type [@jakarta.persistence.ManyToOne @jakarta.persistence.JoinColumn org.springframework.samples.petclinic.owner.PetType] for value [dragon] [typeMismatch]
+  type: is required [required]

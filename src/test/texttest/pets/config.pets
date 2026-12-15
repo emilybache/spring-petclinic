@@ -1,0 +1,18 @@
+full_name:PetClinic - adding a pet
+filename_convention_scheme:standard
+
+# The System Under Test: a test rig in src/test/java that submits the "Add New Pet" form to
+# the real PetController, without starting Spring, and prints what happened.
+executable:org.springframework.samples.petclinic.owner.PetFormTestRig
+
+# Runs it with 'java' from the PATH, on the classpath Gradle writes in build/test-rig.args.
+# Build it first: 'gradlew testRig' (the 'gradlew texttest' task does this for you).
+# The language and region are pinned so that the output is the same on every machine.
+interpreter:java -Duser.language=en -Duser.country=US @${TEXTTEST_ROOT}/../../../../build/test-rig.args
+
+# The scenario's data, read by the rig from its working folder. The owner and the pet types
+# are shared by every test. pets.csv is merged: a test's own pets.csv adds to the suite's.
+copy_test_path:owner.txt
+copy_test_path:pet_types.txt
+copy_test_path_merge:pets.csv
+copy_test_path:form.txt

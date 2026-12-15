@@ -1,0 +1,13 @@
+Owner: George Franklin
+Pets:
+  Leo (cat, born 2010-09-07, id 1)
+  Basil (hamster, born 2012-08-06, id 2)
+
+Submitted form:
+  name=Basil
+  birthDate=2012-09-04
+  type=dog
+
+Next page: pets/createOrUpdatePetForm
+Errors:
+  name: is already in use [duplicate]

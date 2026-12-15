@@ -100,7 +100,8 @@ Skills: `texttest-running-tests`, `texttest-ci`.
 - Optional: a GitHub Actions job running Stages 1–2, with JUnit results and the sandboxes kept as
   artifacts. Stage 3 would also need a MySQL service in CI.
 - A `README.md` in `src/test/texttest` lists what each suite demonstrates and how to run and approve
-  it. A scenarios file lists what's tested, what isn't, and why.
+  it. What each suite covers, what's left to unit tests and what isn't tested goes in the
+  project's [test strategy](test_strategy.md), not in the suites.
 
 ## Order of work
 

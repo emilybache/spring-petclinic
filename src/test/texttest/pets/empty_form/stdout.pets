@@ -1,0 +1,12 @@
+Owner: George Franklin
+Pets:
+  Leo (cat, born 2010-09-07, id 1)
+
+Submitted form:
+  (no fields)
+
+Next page: pets/createOrUpdatePetForm
+Errors:
+  name: is required [required]
+  type: is required [required]
+  birthDate: is required [required]

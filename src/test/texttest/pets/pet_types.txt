@@ -1,0 +1,6 @@
+bird
+cat
+dog
+hamster
+lizard
+snake

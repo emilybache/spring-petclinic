@@ -1,0 +1,13 @@
+Owner: George Franklin
+Pets:
+  Leo (cat, born 2010-09-07, id 1)
+
+Submitted form:
+  name=Max
+  birthDate=2020-02-30
+  type=dog
+
+Next page: pets/createOrUpdatePetForm
+Errors:
+  birthDate: invalid date [typeMismatch]
+  birthDate: is required [required]

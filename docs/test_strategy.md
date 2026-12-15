@@ -1,0 +1,89 @@
+# Test strategy
+
+What kinds of tests PetClinic has, what each kind is for, and which kind covers what. When you
+add a test, use this to decide where it goes, and update the coverage section.
+
+All tests are in `src/test`: JUnit tests in `src/test/java/org/springframework/samples/petclinic`
+(the class names below are relative to it), and TextTest approval tests in `src/test/texttest`.
+
+## Kinds of tests
+
+| Kind | What it's for | Classes | Needs |
+|---|---|---|---|
+| **Unit tests** | One class or rule, with no Spring context | `owner/PetValidatorTests`, `owner/PetTypeFormatterTests`, `owner/OwnerTests`, `model/ValidatorTests`, `vet/VetTests`, `system/CrashControllerTests` | nothing |
+| **Resource checks** | Every page text is translated, and every language has the same message keys | `system/I18nPropertiesSyncTest` | nothing |
+| **Controller tests** | One controller through Spring MVC (`@WebMvcTest`, MockMvc): request binding, validation, which page comes next. Repositories are mocked | `owner/OwnerControllerTests`, `owner/PetControllerTests`, `owner/VisitControllerTests`, `vet/VetControllerTests`, `system/WelcomeControllerTests` | nothing |
+| **Repository tests** | Queries and saving through the JPA repositories (`@DataJpaTest`) | `service/ClinicServiceTests` | nothing (H2 in memory) |
+| **Application tests** | The whole application started on a random port, on H2 (`@SpringBootTest`) | `PetClinicIntegrationTests`, `PetClinicConcurrencyTests`, `system/CrashControllerIntegrationTests` | nothing |
+| **Database tests** | The application on MySQL or Postgres instead of H2 | `MySqlIntegrationTests` (Testcontainers), `PostgresIntegrationTests` (Docker Compose), `MySqlLocalIntegrationTests` (a server that's already running) | Docker, or for the last one a MySQL/MariaDB server and `MYSQL_URL`. Without them they're skipped |
+| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` | TextTest (`texttestc` on the PATH) |
+
+## Choosing a kind
+
+- **A single rule with one clear outcome** ("a 31-character name is too long") is a unit test, or a
+  controller test when the rule is in a controller. It's quick to write, quick to run, and says
+  exactly which rule broke.
+- **A whole action whose result has several parts** ("submit an empty form") is an approval test.
+  The printout shows everything that happened, including results nobody thought to assert, such as
+  a second error on the same field.
+- **Don't test one scenario both ways.** Pick the kind that fits, and list it below.
+- **Behaviour that depends on the database engine** goes in the database tests, which can't run
+  everywhere. Keep everything else runnable on H2 with no setup.
+
+## Coverage by feature
+
+### Adding a pet
+
+The rules are in `PetValidator` (name, type and birth date required; name at most 30 characters)
+and in `PetController.processCreationForm` (no duplicate name for the owner, no birth date in the
+future).
+
+| Scenario | Tested by |
+|---|---|
+| a valid pet is saved, and the owner's page shows "New Pet has been Added" | `owner/PetControllerTests.processCreationFormSuccess`; approval test `pets/add_pet` (also shows the saved pets) |
+| a name of exactly 30 characters is allowed | `owner/PetValidatorTests.validateWithMaxLengthPetName` |
+| a name of 31 characters is too long | `owner/PetValidatorTests.validateWithLongPetName` |
+| a blank name counts as missing | `owner/PetControllerTests.processCreationFormWithBlankName`, `owner/PetValidatorTests.validateWithInvalidPetName` |
+| a name the owner already uses | `owner/PetControllerTests.processCreationFormWithDuplicateName` |
+| the same name in other case | `owner/PetControllerTests.processCreationFormWithDuplicateNameInOtherCase` |
+| a name used by the owner's second pet, not the first | approval test `pets/name_used_by_second_pet` |
+| the database refuses a duplicate name | `owner/PetControllerTests.processCreationFormWithDataIntegrityViolation` (mocked); `PetClinicConcurrencyTests` (two requests at once, on H2) |
+| missing type | `owner/PetControllerTests.processCreationFormWithMissingPetType`, `owner/PetValidatorTests.validateWithInvalidPetType` |
+| missing birth date | `owner/PetValidatorTests.validateWithInvalidBirthDate` |
+| a birth date in the future | `owner/PetControllerTests.processCreationFormWithInvalidBirthDate` |
+| an impossible birth date (2020-02-30) | approval test `pets/birth_date_not_a_date` |
+| a type that isn't in the list | approval test `pets/unknown_type`; the conversion alone in `owner/PetTypeFormatterTests.shouldThrowParseException` |
+| nothing filled in | approval test `pets/empty_form` |
+
+The approval tests show some behaviour worth knowing about:
+- An impossible date, or an unknown type, gives two errors on the same field: the conversion
+  error, then "is required" from `PetValidator`, because the field is still empty after the
+  conversion failed.
+- An unknown type's message is Spring's own conversion error, as no message is defined for it. In
+  the browser the type is a drop-down list, so only a hand-made request can send one.
+
+Not tested:
+- **A birth date of today or tomorrow.** The controller compares with `LocalDate.now()`, the real
+  clock, so a test near today would pass or fail depending on the day it runs. Testing the
+  boundary needs the controller to take a `Clock` that a test can set: a change to production code.
+- **Messages in languages other than English.** Only the English messages are printed by the
+  approval tests; `system/I18nPropertiesSyncTest` checks that every language has every message.
+
+Editing a pet (`processUpdateForm`) has the same rules, and is covered by the `processUpdateForm...`
+tests in `owner/PetControllerTests` only.
+
+## Running the tests
+
+| What | Command |
+|---|---|
+| All JUnit tests | `./gradlew test` (or `./mvnw test`) |
+| The full build, with every check | `./gradlew build` (or `./mvnw verify`) |
+| The MySQL test against a server that's already running, e.g. a local MariaDB | set `MYSQL_URL=jdbc:mariadb://localhost/petclinic`, then `./gradlew test`. Create the database and user first with `src/main/resources/db/mysql/user.sql` |
+| The TextTest approval tests | `./gradlew texttest`; to view and approve differences, see `src/test/texttest/README.md` |
+
+## Known oddities
+
+- `service/ClinicServiceTests` loads `application-postgres.properties`, but runs on the in-memory
+  H2 database (its log shows `jdbc:h2:mem:...`), so it doesn't test Postgres.
+- Without Docker, `MySqlIntegrationTests` and `PostgresIntegrationTests` are skipped, not failed, so
+  a green build doesn't say they ran.

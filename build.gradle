@@ -68,6 +68,39 @@ tasks.named('test') {
   finalizedBy tasks.named('jacocoTestReport')
 }
 
+// TextTest runs the test rigs with 'java @build/test-rig.args': this task compiles the code
+// and writes that file. It holds the classpath (the application's classes, the rigs' and
+// every dependency), with the right separator for this computer.
+def testRigClasspath = sourceSets.test.runtimeClasspath
+def testRigArgs = layout.buildDirectory.file('test-rig.args')
+tasks.register('testRig') {
+  group = 'build'
+  description = 'Compiles the application and the TextTest rigs, and writes build/test-rig.args.'
+  dependsOn 'testClasses'
+  inputs.files(testRigClasspath)
+  outputs.file(testRigArgs)
+  doLast {
+    def classpath = testRigClasspath.files.collect { it.absolutePath.replace('\\', '/') }.join(File.pathSeparator)
+    testRigArgs.get().asFile.text = "-cp \"${classpath}\"\n"
+  }
+}
+
+// Runs the TextTest suites in src/test/texttest in the console. Needs 'texttestc' on the PATH.
+// To view and approve differences, build with 'gradlew testRig', then use the GUI:
+//   texttest -d src/test/texttest
+tasks.register('texttest', Exec) {
+  group = 'verification'
+  description = 'Compiles the application and the test rigs, and runs the TextTest suites in src/test/texttest.'
+  dependsOn 'testRig'
+  commandLine 'texttestc', '-d', file('src/test/texttest'), '-con'
+  // The tests run 'java' from the PATH: use the JDK that runs Gradle, which compiled the code
+  // (Windows calls it 'Path', and the name must match or both are passed.)
+  def pathName = System.getenv().keySet().find { it.equalsIgnoreCase('PATH') } ?: 'PATH'
+  environment pathName, file("${System.getProperty('java.home')}/bin").absolutePath + File.pathSeparator + System.getenv(pathName)
+  // An empty stdin answers "continue" to TextTest's "Approve?" prompt for each failed test
+  standardInput = InputStream.nullInputStream()
+}
+
 tasks.named('bootJar') {
   // AOT processing is enabled by the native plugin, but ordinary container images
   // should stay on the Java 17 JVM rather than triggering a Paketo native build.

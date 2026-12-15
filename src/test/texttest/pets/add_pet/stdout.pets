@@ -1,0 +1,16 @@
+Owner: George Franklin
+Pets:
+  Leo (cat, born 2010-09-07, id 1)
+
+Submitted form:
+  name=Max
+  birthDate=2012-09-04
+  type=dog
+
+Next page: redirect:/owners/{ownerId}
+Flash message: New Pet has been Added
+
+Saved owner George Franklin
+Pets:
+  Leo (cat, born 2010-09-07, id 1)
+  Max (dog, born 2012-09-04, new)
