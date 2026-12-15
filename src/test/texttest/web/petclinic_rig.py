@@ -1,7 +1,8 @@
 """TextTest rig for the 'web' suite: the whole PetClinic application, tested over HTTP.
 
 Starts the jar that 'gradlew bootJar' builds, on a free port with its own in-memory H2
-database, then either
+database (or, with PETCLINIC_DATABASE=mariadb, set by -v mariadb, a MariaDB database of its
+own: see petclinic_mariadb.py), then either
 
 - replays: sends the requests recorded in the test's httpmocks file to the application, and
   CaptureMock writes what it answered into a new httpmocks file for TextTest to compare, or
@@ -45,8 +46,16 @@ def main():
     url = f"http://127.0.0.1:{port}"
     recording = capturemock.texttest_is_recording()
     process = None
+    database = None
     try:
-        process = start_petclinic(port)
+        spring_arguments = []
+        if os.getenv("PETCLINIC_DATABASE") == "mariadb":
+            # Only here: the H2 runs don't need dbtext, or an ODBC driver
+            from petclinic_mariadb import PetClinicTestDB
+            database = PetClinicTestDB()
+            database.create_from_project_schema()
+            spring_arguments = database.spring_arguments()
+        process = start_petclinic(port, spring_arguments)
         print("PetClinic started")
         if recording:
             # Only now, so that nothing reaches the proxy before the application can answer
@@ -68,6 +77,12 @@ def main():
             stop_petclinic(process)
             print("PetClinic stopped")
         capturemock.terminate()
+        if database:
+            try:
+                # Once the application has stopped, so that everything it wrote is there
+                database.write_changes()
+            finally:
+                database.drop()
     record_file = os.environ["TEXTTEST_CAPTUREMOCK_RECORD"]
     if recording:
         drop_static_requests(record_file)
@@ -98,11 +113,11 @@ def find_jar():
     return jars[0]
 
 
-def start_petclinic(port):
+def start_petclinic(port, spring_arguments):
     # The recordings leave out the browser's Accept-Language, so the application answers in
     # its default language: pinned here, so that it's English on every machine.
     command = [find_java(), "-Duser.language=en", "-Duser.country=US", "-jar", str(find_jar()),
-               f"--server.port={port}", "--server.address=127.0.0.1"]
+               f"--server.port={port}", "--server.address=127.0.0.1", *spring_arguments]
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")
     ready = threading.Event()

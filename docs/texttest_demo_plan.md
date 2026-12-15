@@ -113,6 +113,47 @@ Shows the database contents as both the input and the output of a test.
 - **Needs installing:** a MySQL or MariaDB ODBC driver (a Windows install), and the `dbtext` and
   `pyodbc` Python packages.
 
+**Built** as version `mariadb` of the `web` suite. How it works and how to run it is in
+`src/test/texttest/README.md`.
+
+- `config.web.mariadb` sets `dbtext_database_path:mysqldata/petclinic`, and
+  `environment.web.mariadb` sets `PETCLINIC_DATABASE=mariadb`. The rig then uses
+  `petclinic_mariadb.py`, which is imported only for this version, so the H2 runs don't need
+  `pyodbc` or an ODBC driver.
+- **The schema question, settled:** the rig runs the project's own `db/mysql/schema.sql` one
+  statement at a time (dbtext would send it as one query, which the ODBC driver refuses). Then
+  dbtext loads the rows from `web/mysqldata/petclinic/*.json`, and the app starts with
+  `spring.sql.init.mode=never`. No second copy of the schema.
+- The starting JSON is the H2 sample data, written out once with dbtext. **The H2 and MySQL
+  sample data differ** (pets' birth dates, visit dates). Only the H2 rows give the approved pages.
+- Results: `add_owner` and `add_owner_then_find` create owner 11; `add_visit` creates visit 5
+  for pet 7 in 2099. The four tests that only read have no database results. Every page and
+  `httpmocks.web` is the same as on H2.
+- The MySQL ODBC driver was already installed (26.10); `dbtext` and `pyodbc` were added to
+  `pyproject.toml`.
+
+Different from what was planned:
+
+- **The app's `mysql` profile doesn't start on MariaDB.** The jar only has MySQL Connector/J,
+  which reads `information_schema.KEYWORDS.RESERVED` (MySQL only), and Hibernate then fails. The
+  rig passes `spring.jpa.database-platform=org.hibernate.dialect.MariaDBDialect` to get past it.
+  The alternative would be adding the MariaDB driver to the app's runtime dependencies.
+- **dbtext's foreign-key retry doesn't work with the MySQL ODBC driver.** The driver reports a
+  foreign-key failure as a plain `pyodbc.Error`, not an `IntegrityError`, so `pets.json` failed
+  before `types.json` was loaded. The rig turns `FOREIGN_KEY_CHECKS` off while loading. Worth
+  fixing in dbtext and noting in the skill's `mysql.md`.
+- The rig writes no changes if loading failed. Otherwise every starting row shows as deleted,
+  which hides the real error in `stderr`.
+- `vet_specialties` has no primary key, so the rig keys it on all columns. The app never writes
+  to it, so that hasn't been exercised.
+- `./gradlew texttest` still runs only the H2 version, as MariaDB isn't everywhere. Keeping
+  MariaDB opt-in, rather than running it by default, is Decision 5.
+- The dialect workaround stays in the rig for now; the app's dependencies are unchanged.
+- **Not tried yet:** the "Database setup run", and a test with its own starting data.
+
+Status: built, not committed. The three `db_petclinic_created.web.mariadb` results are still to
+be approved.
+
 ## Stage 4: the GUI in a browser
 
 Skill: `texttest-webgui`.
@@ -137,7 +178,10 @@ Skills: `texttest-running-tests`, `texttest-ci`.
   (CaptureMock is the only dependency). The `.venv` is git-ignored.
 - `./gradlew texttest` builds what the rigs need and runs every suite without prompts, and a failing
   test fails the build. **Done:** it depends on `testRig` and `bootJar`, and needs `texttestc` and
-  `uv` on the PATH.
+  `uv` on the PATH. It runs the `web` suite on H2 only; the MariaDB version is run by hand
+  (`texttestc -d src/test/texttest -a web -v mariadb -con`), see Decision 5.
+- Since Stage 3, `pyproject.toml` also has `dbtext` and `pyodbc`. Only the MariaDB version
+  imports them.
 - Optional: a GitHub Actions job running Stages 1–2, with JUnit results and the sandboxes kept as
   artifacts. Stage 3 would also need a MySQL service in CI.
 - A `README.md` in `src/test/texttest` lists what each suite demonstrates and how to run and approve
@@ -159,3 +203,17 @@ Approving decides what the tests check, so it's done by a person. Stages 1 and 2
    aren't changed before Stage 4.
 4. **Browser:** decided at the start of Stage 4 (the installed Edge, or Chrome downloaded by
    Selenium).
+5. **MariaDB stays an opt-in version** (decided after Stage 3 was built). The MariaDB tests run
+   only with `-v mariadb`, so they don't show in a plain run of the GUI or console, and
+   `./gradlew texttest` doesn't run them. That's a known cost: they're easy to forget. The
+   reasons for keeping it:
+   - one set of tests, recordings and pages serves both databases, and only real differences
+     get a `.mariadb` file (so far just the database results), so a page that differs between
+     the databases fails instead of drifting apart;
+   - a plain run needs no database server, so the suite runs anywhere with Java and uv.
+
+   Considered and not chosen:
+   - `extra_version:mariadb` in `config.web`, which runs every test on both databases in a
+     plain run, but then every machine and CI job needs MariaDB;
+   - a separate application (`webdb`), which would need a copy of every recording and page;
+   - MariaDB only, which drops the setup-free H2 run.

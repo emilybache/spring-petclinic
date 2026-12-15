@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1,
+    "address": "110 W. Liberty St.",
+    "city": "Madison",
+    "first_name": "George",
+    "last_name": "Franklin",
+    "telephone": "6085551023"
+  },
+  {
+    "id": 2,
+    "address": "638 Cardinal Ave.",
+    "city": "Sun Prairie",
+    "first_name": "Betty",
+    "last_name": "Davis",
+    "telephone": "6085551749"
+  },
+  {
+    "id": 3,
+    "address": "2693 Commerce St.",
+    "city": "McFarland",
+    "first_name": "Eduardo",
+    "last_name": "Rodriquez",
+    "telephone": "6085558763"
+  },
+  {
+    "id": 4,
+    "address": "563 Friendly St.",
+    "city": "Windsor",
+    "first_name": "Harold",
+    "last_name": "Davis",
+    "telephone": "6085553198"
+  },
+  {
+    "id": 5,
+    "address": "2387 S. Fair Way",
+    "city": "Madison",
+    "first_name": "Peter",
+    "last_name": "McTavish",
+    "telephone": "6085552765"
+  },
+  {
+    "id": 6,
+    "address": "105 N. Lake St.",
+    "city": "Monona",
+    "first_name": "Jean",
+    "last_name": "Coleman",
+    "telephone": "6085552654"
+  },
+  {
+    "id": 7,
+    "address": "1450 Oak Blvd.",
+    "city": "Monona",
+    "first_name": "Jeff",
+    "last_name": "Black",
+    "telephone": "6085555387"
+  },
+  {
+    "id": 8,
+    "address": "345 Maple St.",
+    "city": "Madison",
+    "first_name": "Maria",
+    "last_name": "Escobito",
+    "telephone": "6085557683"
+  },
+  {
+    "id": 9,
+    "address": "2749 Blackhawk Trail",
+    "city": "Madison",
+    "first_name": "David",
+    "last_name": "Schroeder",
+    "telephone": "6085559435"
+  },
+  {
+    "id": 10,
+    "address": "2335 Independence La.",
+    "city": "Waunakee",
+    "first_name": "Carlos",
+    "last_name": "Estaban",
+    "telephone": "6085555487"
+  }
+]

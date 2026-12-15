@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "pet_id": 7,
+    "description": "rabies shot",
+    "visit_date": "2013-01-01"
+  },
+  {
+    "id": 2,
+    "pet_id": 8,
+    "description": "rabies shot",
+    "visit_date": "2013-01-02"
+  },
+  {
+    "id": 3,
+    "pet_id": 8,
+    "description": "neutered",
+    "visit_date": "2013-01-03"
+  },
+  {
+    "id": 4,
+    "pet_id": 7,
+    "description": "spayed",
+    "visit_date": "2013-01-04"
+  }
+]

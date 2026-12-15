@@ -16,7 +16,7 @@ All tests are in `src/test`: JUnit tests in `src/test/java/org/springframework/s
 | **Repository tests** | Queries and saving through the JPA repositories (`@DataJpaTest`) | `service/ClinicServiceTests` | nothing (H2 in memory) |
 | **Application tests** | The whole application started on a random port, on H2 (`@SpringBootTest`) | `PetClinicIntegrationTests`, `PetClinicConcurrencyTests`, `system/CrashControllerIntegrationTests` | nothing |
 | **Database tests** | The application on MySQL or Postgres instead of H2 | `MySqlIntegrationTests` (Testcontainers), `PostgresIntegrationTests` (Docker Compose), `MySqlLocalIntegrationTests` (a server that's already running) | Docker, or for the last one a MySQL/MariaDB server and `MYSQL_URL`. Without them they're skipped |
-| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` (a Java rig, no Spring); `src/test/texttest/web` (the running application, over HTTP) | TextTest (`texttestc` on the PATH); for `web` also uv |
+| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` (a Java rig, no Spring); `src/test/texttest/web` (the running application, over HTTP, on H2, or on MariaDB with `-v mariadb`) | TextTest (`texttestc` on the PATH); for `web` also uv; for `-v mariadb` a MariaDB server and a MySQL ODBC driver |
 
 ## Choosing a kind
 
@@ -89,6 +89,11 @@ as a demonstration of TextTest; they don't replace them.
 | booking a visit | approval test `web/add_visit` |
 | the error page for `/oups` | approval test `web/crash_page` |
 
+The same tests also run on MariaDB (`-v mariadb`), each with a database of its own, and then
+also check what each test saved: the rows it created, updated or deleted. The pages and answers
+are the same as on H2, and the tests that only read must leave the database unchanged. That
+makes them database tests too: they need a local MariaDB server (see "Running the tests").
+
 The approval tests show some behaviour worth knowing about:
 - The owners list ends each owner's link with a stray `</a></a>`: `owners/ownersList.html` closes
   a self-closing `<a .../>` again.
@@ -97,6 +102,14 @@ The approval tests show some behaviour worth knowing about:
   only survive a redirect, and only the owner's page displays one, so it's never shown.
 - The error page has a paragraph for the exception's message, which stays empty: Spring Boot
   leaves the message out of error pages by default.
+- The `mysql` profile doesn't start against a MariaDB server. The jar has only the MySQL
+  driver (Connector/J), which asks for `information_schema.KEYWORDS.RESERVED`, a column only
+  MySQL has, and Hibernate then can't work out the dialect. The approval tests name the dialect
+  (`spring.jpa.database-platform`) to get past this. `MySqlLocalIntegrationTests` doesn't run
+  into it because it uses the MariaDB driver, which is only on the test classpath.
+- The sample data isn't the same on each database: in `db/mysql/data.sql` the pets' birth dates
+  and the visits' dates differ from those in `db/h2/data.sql`. The MariaDB approval tests
+  start from the H2 rows, so the pages match.
 
 Not tested:
 - **A visit on or before today.** As with pets' birth dates, the controller compares with the
@@ -110,6 +123,7 @@ Not tested:
 | The full build, with every check | `./gradlew build` (or `./mvnw verify`) |
 | The MySQL test against a server that's already running, e.g. a local MariaDB | set `MYSQL_URL=jdbc:mariadb://localhost/petclinic`, then `./gradlew test`. Create the database and user first with `src/main/resources/db/mysql/user.sql` |
 | The TextTest approval tests | `./gradlew texttest`; to view and approve differences, see `src/test/texttest/README.md` |
+| The `web` approval tests on MariaDB | `texttestc -d src/test/texttest -a web -v mariadb -con`, after `./gradlew bootJar`. Needs a local MariaDB server with a passwordless `root` and an empty `master` database, and a MySQL ODBC driver; see `src/test/texttest/README.md` |
 
 ## Known oddities
 

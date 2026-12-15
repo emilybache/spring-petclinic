@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "first_name": "James",
+    "last_name": "Carter"
+  },
+  {
+    "id": 2,
+    "first_name": "Helen",
+    "last_name": "Leary"
+  },
+  {
+    "id": 3,
+    "first_name": "Linda",
+    "last_name": "Douglas"
+  },
+  {
+    "id": 4,
+    "first_name": "Rafael",
+    "last_name": "Ortega"
+  },
+  {
+    "id": 5,
+    "first_name": "Henry",
+    "last_name": "Stevens"
+  },
+  {
+    "id": 6,
+    "first_name": "Sharon",
+    "last_name": "Jenkins"
+  }
+]

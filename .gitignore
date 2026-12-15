@@ -53,3 +53,4 @@ jmeter.log
 
 ### TextTest rigs (uv) ###
 src/test/texttest/.venv/
+__pycache__/
