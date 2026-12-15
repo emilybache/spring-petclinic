@@ -15,10 +15,9 @@ gradle.startParameter.excludedTaskNames += [ "checkFormatAot", "checkFormatAotTe
 group = 'org.springframework.samples'
 version = '4.0.0-SNAPSHOT'
 
-java {
-  toolchain {
-    languageVersion = JavaLanguageVersion.of(17)
-  }
+// Build with whichever JDK runs Gradle (17 or newer) and target Java 17, as Maven does.
+tasks.withType(JavaCompile).configureEach {
+  options.release = 17
 }
 
 repositories {
@@ -55,6 +54,7 @@ dependencies {
   testImplementation 'org.springframework.boot:spring-boot-docker-compose'
   testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
   testImplementation 'org.testcontainers:testcontainers-mysql'
+  testRuntimeOnly 'org.mariadb.jdbc:mariadb-java-client'
   checkstyle "io.spring.javaformat:spring-javaformat-checkstyle:${springJavaformatCheckstyleVersion}"
   checkstyle "com.puppycrawl.tools:checkstyle:${checkstyleVersion}"
 }
