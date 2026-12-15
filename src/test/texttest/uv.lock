@@ -1,0 +1,23 @@
+version = 1
+revision = 5
+requires-python = ">=3.11"
+
+[[package]]
+name = "capturemock"
+version = "2.11.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/11/fc9b8b440c4c067faa7720e2d71c77d131c99ecad153dd8d05dd7fce1a24/capturemock-2.11.0.tar.gz", hash = "sha256:6404fddd2120eaa696186affff8148a3053c230d1c0899fcbbdaa02782d8f923", size = 10092793, upload-time = "2026-11-11T13:29:14.054Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c0/e6/e7873263a494d58fc16db9589f05bb96b4fefa1c4d1abea2265e445d307f/capturemock-2.11.0-py3-none-any.whl", hash = "sha256:ab2c99a247201d493eaff010ecaa3497fac996c22c8b36e9ae7eaaaf0af3fbcf", size = 10157320, upload-time = "2026-11-11T13:29:11.762Z" },
+]
+
+[[package]]
+name = "petclinic-texttest-rigs"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "capturemock" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "capturemock", specifier = ">=2.11" }]

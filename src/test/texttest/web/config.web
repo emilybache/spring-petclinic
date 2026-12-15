@@ -1,0 +1,28 @@
+full_name:PetClinic - the web application over HTTP
+filename_convention_scheme:standard
+
+# The System Under Test: the whole application, started from the jar that 'gradlew bootJar'
+# builds. The rig starts it on a free port, replays the test's recorded requests to it, and
+# stops it. Each test gets its own server, with a fresh in-memory H2 database.
+executable:${TEXTTEST_ROOT}/petclinic_rig.py
+interpreter:uv run --quiet --project ${TEXTTEST_ROOT}/..
+
+# The requests and the answers are in httpmocks.web (see capturemockrc.web)
+import_config_file:capturemock_config
+
+# Each HTML page the application answers with is in a file of its own, page_1.web, page_2.web...
+# in the order of the requests. The rig writes them as page_1.html etc. in the sandbox.
+[collate_file]
+page_*:page_*.html
+[end]
+
+# Viewing a page from TextTest opens it in the browser
+[view_program]
+page_*:uv run --quiet --project ${TEXTTEST_ROOT}/.. python ${TEXTTEST_ROOT}/view_page.py
+[end]
+
+[run_dependent_text]
+# Spring adds the session id to links on the page that follows a form post (a redirect,
+# which CaptureMock follows), as it can't tell yet whether the client keeps cookies.
+page_*:;jsessionid=[0-9A-F]+{REPLACE ;jsessionid=<session id>}
+[end]

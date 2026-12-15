@@ -1,0 +1,4 @@
+<-CLI:POST /owners/new firstName=Ada&lastName=Lovelace&address=12+Analytical+Street&city=London&telephone=0123456789
+--HEA:Accept=text/html
+<-CLI:GET /owners?lastName=Lovelace
+--HEA:Accept=text/html

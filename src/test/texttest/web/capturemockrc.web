@@ -1,0 +1,6 @@
+[general]
+server_protocol = http
+record_for_client = true
+# Request headers that a browser sends but that don't change the answer. Accept is kept:
+# /vets answers with JSON or with a page depending on it, and so do error pages.
+ignore_http_headers = Accept-Language,Cache-Control,Pragma,Priority,Upgrade-Insecure-Requests,Purpose

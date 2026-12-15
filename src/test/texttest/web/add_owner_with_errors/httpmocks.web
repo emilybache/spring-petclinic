@@ -1,0 +1,6 @@
+<-CLI:POST /owners/new firstName=&lastName=Lovelace&address=12+Analytical+Street&city=London&telephone=012-345
+--HEA:Accept=text/html
+->SRV:200 <page_1>
+--HEA:Content-Language=en
+--HEA:Content-Type=text/html;charset=UTF-8
+--HEA:Transfer-Encoding=chunked

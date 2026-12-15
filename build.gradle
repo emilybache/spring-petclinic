@@ -85,13 +85,14 @@ tasks.register('testRig') {
   }
 }
 
-// Runs the TextTest suites in src/test/texttest in the console. Needs 'texttestc' on the PATH.
-// To view and approve differences, build with 'gradlew testRig', then use the GUI:
+// Runs the TextTest suites in src/test/texttest in the console. Needs 'texttestc' and 'uv'
+// on the PATH. The 'web' suite starts the jar that bootJar builds.
+// To view and approve differences, build with 'gradlew testRig bootJar', then use the GUI:
 //   texttest -d src/test/texttest
 tasks.register('texttest', Exec) {
   group = 'verification'
-  description = 'Compiles the application and the test rigs, and runs the TextTest suites in src/test/texttest.'
-  dependsOn 'testRig'
+  description = 'Builds the application and the test rigs, and runs the TextTest suites in src/test/texttest.'
+  dependsOn 'testRig', 'bootJar'
   commandLine 'texttestc', '-d', file('src/test/texttest'), '-con'
   // The tests run 'java' from the PATH: use the JDK that runs Gradle, which compiled the code
   // (Windows calls it 'Path', and the name must match or both are passed.)

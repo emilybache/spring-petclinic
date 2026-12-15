@@ -1,0 +1,2 @@
+<-CLI:GET /vets
+--HEA:Accept=application/json

@@ -16,7 +16,7 @@ All tests are in `src/test`: JUnit tests in `src/test/java/org/springframework/s
 | **Repository tests** | Queries and saving through the JPA repositories (`@DataJpaTest`) | `service/ClinicServiceTests` | nothing (H2 in memory) |
 | **Application tests** | The whole application started on a random port, on H2 (`@SpringBootTest`) | `PetClinicIntegrationTests`, `PetClinicConcurrencyTests`, `system/CrashControllerIntegrationTests` | nothing |
 | **Database tests** | The application on MySQL or Postgres instead of H2 | `MySqlIntegrationTests` (Testcontainers), `PostgresIntegrationTests` (Docker Compose), `MySqlLocalIntegrationTests` (a server that's already running) | Docker, or for the last one a MySQL/MariaDB server and `MYSQL_URL`. Without them they're skipped |
-| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` | TextTest (`texttestc` on the PATH) |
+| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` (a Java rig, no Spring); `src/test/texttest/web` (the running application, over HTTP) | TextTest (`texttestc` on the PATH); for `web` also uv |
 
 ## Choosing a kind
 
@@ -71,6 +71,36 @@ Not tested:
 
 Editing a pet (`processUpdateForm`) has the same rules, and is covered by the `processUpdateForm...`
 tests in `owner/PetControllerTests` only.
+
+### The web application over HTTP
+
+The approval tests in `src/test/texttest/web` start the whole application (H2, the sample
+data) and send it the requests a browser would. Each one checks the whole page the
+application answers with. They overlap with the controller and application tests on purpose,
+as a demonstration of TextTest; they don't replace them.
+
+| Scenario | Tested by |
+|---|---|
+| the vets as JSON | approval test `web/vets_json` |
+| finding owners by the start of a last name, with two matches | approval test `web/find_owners_by_last_name` |
+| adding an owner, and the page shown afterwards with "New Owner Created" | approval test `web/add_owner` |
+| an owner added can then be found (one match goes straight to the owner) | approval test `web/add_owner_then_find`, written by hand from the two tests above |
+| an owner form with a blank first name and a short telephone number | approval test `web/add_owner_with_errors` |
+| booking a visit | approval test `web/add_visit` |
+| the error page for `/oups` | approval test `web/crash_page` |
+
+The approval tests show some behaviour worth knowing about:
+- The owners list ends each owner's link with a stray `</a></a>`: `owners/ownersList.html` closes
+  a self-closing `<a .../>` again.
+- When the owner form has errors, the controller sets "There was an error in creating the
+  owner." as a flash message, but shows the form again instead of redirecting. Flash messages
+  only survive a redirect, and only the owner's page displays one, so it's never shown.
+- The error page has a paragraph for the exception's message, which stays empty: Spring Boot
+  leaves the message out of error pages by default.
+
+Not tested:
+- **A visit on or before today.** As with pets' birth dates, the controller compares with the
+  real clock, so `add_visit` books one in 2099.
 
 ## Running the tests
 

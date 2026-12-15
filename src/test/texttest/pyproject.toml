@@ -1,0 +1,12 @@
+[project]
+name = "petclinic-texttest-rigs"
+version = "0.1.0"
+description = "The Python test rigs that the TextTest suites in this folder run"
+requires-python = ">=3.11"
+dependencies = [
+    "capturemock>=2.11",
+]
+
+[tool.uv]
+# The rigs are scripts run with 'uv run', not a package to install
+package = false

@@ -50,3 +50,6 @@ _site/
 ### JMeter ###
 jmeter.log
 *.jtl
+
+### TextTest rigs (uv) ###
+src/test/texttest/.venv/
