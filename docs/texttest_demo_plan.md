@@ -45,17 +45,56 @@ Skills: `texttest-mock-http`, `texttest-setup-capturemock`.
 Shows CaptureMock as the client: requests are recorded once, then replayed against the real server
 on every run.
 
-- A Python rig starts the jar that `bootJar` builds on a free port, waits for "Started
-  PetClinicApplication", replays the recorded requests, and stops the server.
-- Recording is easy here because every page link is relative. You browse the app through
-  CaptureMock's proxy and everything you click gets recorded. Plain curl works too.
-- Tests: the `/vets` JSON endpoint, finding owners by last name, adding an owner (a form post
-  answered with a redirect), adding a visit, a form with validation errors, and `/oups` (an error
-  page the app produces on purpose).
-- Shows how to write a test by hand: copy recorded requests into a new `httpmocks` file and approve
-  the responses it gets.
-- It starts with the built-in H2 database, so no setup is needed. Each test runs its own server, and
-  the app startup takes about 5–10 seconds per test.
+**Built** (suite `web`, in `src/test/texttest/web`). How to run, record and view pages is in
+`src/test/texttest/README.md`; what it covers and what it found is in the
+[test strategy](test_strategy.md).
+
+- `petclinic_rig.py` starts the jar that `bootJar` builds on a free port, with a fresh H2 database,
+  waits for "Started PetClinicApplication", replays the recorded requests, and stops the server.
+  The app's log goes to `petclinic.log` in the sandbox, which isn't compared. The locale is pinned
+  to English, because recordings leave out the browser's `Accept-Language`.
+- 7 tests: `vets_json`, `find_owners_by_last_name`, `add_owner`, `add_owner_with_errors`,
+  `add_visit`, `crash_page`, and `add_owner_then_find`. That last one was written by hand from the
+  requests of two recorded tests.
+- **Every HTML page is a result of its own.** The rig moves each HTML answer out of `httpmocks.web`
+  into `page_1.html`, `page_2.html`... in request order, and TextTest collects them as
+  `page_N.web`. In `httpmocks.web` the answer just names its page (`->SRV:200 <page_1>`), so the
+  file stays short. TextTest doesn't allow a `.` in a result's name, so a page can't be stored as
+  `.html`. Instead, `view_page.py` is the GUI's `view_program` for `page_*`. It opens a copy in the
+  browser, styled with the app's own CSS and images from `src/main/resources/static`. The
+  icons are missing, because they come from webjars.
+- The jsessionid that Spring puts in links on the page after a form post is filtered in
+  `config.web`.
+- `add_visit` books a visit in 2099, because the app only accepts visits after today by the real
+  clock.
+- Each test takes 10–15 seconds to start its server. The tests run in parallel, so the whole
+  suite takes about 50 seconds.
+
+Different from what was planned:
+
+- **Recording.** The rig records until no request has come for 60 seconds
+  (`PETCLINIC_RECORD_IDLE`); the skill's example rig stops after the first request. It also
+  removes the browser's requests for stylesheets, scripts and images, because CaptureMock can't
+  exclude paths. Setting `PETCLINIC_PROXY_PORT` fixes the proxy's port and doesn't open a browser,
+  so recording with curl can be scripted. The proxy only starts once the app is ready. All the
+  recordings so far were made with curl; recording through a browser hasn't been tried.
+- **CaptureMock 2.11 bug, worked around in the rig.** On re-recording (`-rectraffic 1`) a test
+  that already has an `httpmocks.web`, the proxy answers from the old file instead of the app.
+  `start_server_from_texttest` compares the mode (a string from the environment) with a number.
+  The rig removes `TEXTTEST_CAPTUREMOCK_REPLAY` before starting the proxy. This is worth fixing in
+  CaptureMock.
+- **`-t add_owner` also matches `add_owner_with_errors`**, which then starts recording and waits.
+  Anchor the name: `-t '^add_owner$'`. A recording that gets no request gives up after 10 minutes.
+- **Results show three oddities in the app:**
+  - a stray `</a></a>` in the owners list;
+  - the "There was an error in creating the owner." flash message is never shown;
+  - the error page's message paragraph is always empty.
+- **Not checked yet:** opening a page in the browser from the TextTest GUI. The viewer has only
+  been run directly, with the command TextTest uses.
+
+Status: committed. `stdout`/`stderr` are approved for every test and `httpmocks.web` for five.
+The `page_*` results and the `httpmocks.web` of `vets_json` and `crash_page` are still to be
+approved.
 
 ## Stage 3: a private MariaDB database per test
 
@@ -94,9 +133,11 @@ Shows a web page as a readable text diff.
 Skills: `texttest-running-tests`, `texttest-ci`.
 
 - The Python rigs share one uv project in `src/test/texttest`. The config runs them with `uv run`, so
-  the same paths work on Windows and Linux.
+  the same paths work on Windows and Linux. **Done** in Stage 2: `pyproject.toml` and `uv.lock`
+  (CaptureMock is the only dependency). The `.venv` is git-ignored.
 - `./gradlew texttest` builds what the rigs need and runs every suite without prompts, and a failing
-  test fails the build.
+  test fails the build. **Done:** it depends on `testRig` and `bootJar`, and needs `texttestc` and
+  `uv` on the PATH.
 - Optional: a GitHub Actions job running Stages 1–2, with JUnit results and the sandboxes kept as
   artifacts. Stage 3 would also need a MySQL service in CI.
 - A `README.md` in `src/test/texttest` lists what each suite demonstrates and how to run and approve
