@@ -86,8 +86,7 @@ tasks.register('testRig') {
 }
 
 // Runs the TextTest suites in src/test/texttest in the console. Needs 'texttestc' and 'uv'
-// on the PATH. The 'web' and 'gui' suites start the jar that bootJar builds; 'gui' also
-// needs Microsoft Edge.
+// on the PATH. The 'gui' suite starts the jar that bootJar builds, and needs Microsoft Edge.
 // To view and approve differences, build with 'gradlew testRig bootJar', then use the GUI:
 //   texttest -d src/test/texttest
 tasks.register('texttest', Exec) {

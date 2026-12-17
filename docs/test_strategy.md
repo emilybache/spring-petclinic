@@ -16,7 +16,7 @@ All tests are in `src/test`: JUnit tests in `src/test/java/org/springframework/s
 | **Repository tests** | Queries and saving through the JPA repositories (`@DataJpaTest`) | `service/ClinicServiceTests` | nothing (H2 in memory) |
 | **Application tests** | The whole application started on a random port, on H2 (`@SpringBootTest`) | `PetClinicIntegrationTests`, `PetClinicConcurrencyTests`, `system/CrashControllerIntegrationTests` | nothing |
 | **Database tests** | The application on MySQL or Postgres instead of H2 | `MySqlIntegrationTests` (Testcontainers), `PostgresIntegrationTests` (Docker Compose), `MySqlLocalIntegrationTests` (a server that's already running) | Docker, or for the last one a MySQL/MariaDB server and `MYSQL_URL`. Without them they're skipped |
-| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` (a Java rig, no Spring); `src/test/texttest/web` (the running application, over HTTP, on H2, or on MariaDB with `-v mariadb`); `src/test/texttest/gui` (the running application in a browser) | TextTest (`texttestc` on the PATH); for `web` and `gui` also uv; for `gui` Microsoft Edge; for `-v mariadb` a MariaDB server and a MySQL ODBC driver |
+| **Approval tests** | A whole user action, where all of the outcome matters: every error, the messages a user sees, what gets saved. TextTest compares the full printout with one a person approved | `src/test/texttest/pets` (a Java rig, no Spring); `src/test/texttest/gui` (the running application in a browser, on H2, or on MariaDB with `-v mariadb`) | TextTest (`texttestc` on the PATH); for `gui` also uv and Microsoft Edge; for `-v mariadb` a MariaDB server and a MySQL ODBC driver |
 
 ## Choosing a kind
 
@@ -72,36 +72,39 @@ Not tested:
 Editing a pet (`processUpdateForm`) has the same rules, and is covered by the `processUpdateForm...`
 tests in `owner/PetControllerTests` only.
 
-### The web application over HTTP
+### The application in a browser
 
-The approval tests in `src/test/texttest/web` start the whole application (H2, the sample
-data) and send it the requests a browser would. Each one checks the whole page the
-application answers with. They overlap with the controller and application tests on purpose,
-as a demonstration of TextTest; they don't replace them.
+The approval tests in `src/test/texttest/gui` use the application the way a person does, in
+headless Edge: each test is a use case in the user's words, and each page it reaches is
+printed as text with html2ascii. They check what the pages say, the links and buttons a user
+follows, and that the browser shows no JavaScript errors. They overlap with the controller and
+application tests on purpose, as a demonstration of TextTest; they don't replace them.
 
 | Scenario | Tested by |
 |---|---|
-| the vets as JSON | approval test `web/vets_json` |
-| finding owners by the start of a last name, with two matches | approval test `web/find_owners_by_last_name` |
-| adding an owner, and the page shown afterwards with "New Owner Created" | approval test `web/add_owner` |
-| an owner added can then be found (one match goes straight to the owner) | approval test `web/add_owner_then_find`, written by hand from the two tests above |
-| an owner form with a blank first name and a short telephone number | approval test `web/add_owner_with_errors` |
-| booking a visit | approval test `web/add_visit` |
-| the error page for `/oups` | approval test `web/crash_page` |
+| the welcome page | approval test `gui/welcome` |
+| finding owners by the start of a last name, with two matches, then opening one | approval test `gui/find_owner` |
+| adding an owner, and the owner's page with "New Owner Created" | approval test `gui/add_owner` |
+| an owner form with a blank first name and a short telephone number: the errors, with the values kept | approval test `gui/add_owner_with_errors` |
+| adding a pet from the owner's page, with "New Pet has been Added" | approval test `gui/add_pet` |
+| a pet name the owner already uses: the form again, with its values kept | approval test `gui/add_pet_name_taken` |
+| booking a visit from the owner's page | approval test `gui/book_visit` |
+| the error page, from the menu's "Error" item (status 500) | approval test `gui/error_page` |
+| the vets as JSON | `vet/VetControllerTests.showResourcesVetList` |
 
 The same tests also run on MariaDB (`-v mariadb`), each with a database of its own, and then
-also check what each test saved: the rows it created, updated or deleted. The pages and answers
-are the same as on H2, and the tests that only read must leave the database unchanged. That
-makes them database tests too: they need a local MariaDB server (see "Running the tests").
+also check what each test saved: the rows it created, updated or deleted. The pages are the
+same as on H2, and the tests that only read, or whose form is refused, must leave the database
+unchanged. That makes them database tests too: they need a local MariaDB server (see "Running
+the tests").
 
 The approval tests show some behaviour worth knowing about:
-- The owners list ends each owner's link with a stray `</a></a>`: `owners/ownersList.html` closes
-  a self-closing `<a .../>` again.
 - When the owner form has errors, the controller sets "There was an error in creating the
   owner." as a flash message, but shows the form again instead of redirecting. Flash messages
-  only survive a redirect, and only the owner's page displays one, so it's never shown.
-- The error page has a paragraph for the exception's message, which stays empty: Spring Boot
-  leaves the message out of error pages by default.
+  only survive a redirect, and only the owner's page displays one, so it's never shown
+  (`gui/add_owner_with_errors`).
+- The owner's page hides its success message after 3 seconds, so the tests save the page as
+  soon as it has loaded.
 - The `mysql` profile doesn't start against a MariaDB server. The jar has only the MySQL
   driver (Connector/J), which asks for `information_schema.KEYWORDS.RESERVED`, a column only
   MySQL has, and Hibernate then can't work out the dialect. The approval tests name the dialect
@@ -113,31 +116,12 @@ The approval tests show some behaviour worth knowing about:
 
 Not tested:
 - **A visit on or before today.** As with pets' birth dates, the controller compares with the
-  real clock, so `add_visit` books one in 2099.
-
-### The application in a browser
-
-The approval tests in `src/test/texttest/gui` use the application the way a person does, in
-headless Edge: each test is a short use case, and each page it reaches is printed as text with
-html2ascii. They check what the pages say, the links and buttons a user follows, and that the
-browser shows no JavaScript errors. Like the `web` tests, they overlap with other tests on
-purpose, as a demonstration.
-
-| Scenario | Tested by |
-|---|---|
-| the welcome page | approval test `gui/welcome` |
-| finding owners by last name, then opening one from the list | approval test `gui/find_owner` |
-| adding a pet from the owner's page, with "New Pet has been Added" | approval test `gui/add_pet` |
-| a pet name the owner already uses: the form again, with its values kept | approval test `gui/add_pet_name_taken` |
-| booking a visit from the owner's page | approval test `gui/book_visit` |
-
-The approval tests show some behaviour worth knowing about:
-- The owner's page hides its success message after 3 seconds, so the tests save it as soon as
-  it has loaded.
-
-Not tested:
+  real clock, so `book_visit` books one in 2099.
 - **What's in a field, from the page printout.** html2ascii never prints a field's value, or
-  which option a drop-down has. `add_pet_name_taken` prints them separately.
+  which option a drop-down has. `add_owner_with_errors` and `add_pet_name_taken` print them
+  separately.
+- **The markup itself**: where links and forms go, and HTML a user doesn't see. A link to the
+  wrong page fails a test only if a use case follows it.
 - **How the pages look**: layout, colours, what the stylesheet hides. The printouts show what a
   page says, not how it's drawn.
 - **Other browsers**, and other window sizes (the tests use 1920x1080).
@@ -151,7 +135,7 @@ Not tested:
 | The MySQL test against a server that's already running, e.g. a local MariaDB | set `MYSQL_URL=jdbc:mariadb://localhost/petclinic`, then `./gradlew test`. Create the database and user first with `src/main/resources/db/mysql/user.sql` |
 | The TextTest approval tests | `./gradlew texttest`; to view and approve differences, see `src/test/texttest/README.md` |
 | The `gui` approval tests alone | `texttestc -d src/test/texttest -a gui -con`, after `./gradlew bootJar`. Needs Microsoft Edge |
-| The `web` approval tests on MariaDB | `texttestc -d src/test/texttest -a web -v mariadb -con`, after `./gradlew bootJar`. Needs a local MariaDB server with a passwordless `root` and an empty `master` database, and a MySQL ODBC driver; see `src/test/texttest/README.md` |
+| The `gui` approval tests on MariaDB | `texttestc -d src/test/texttest -a gui -v mariadb -con`, after `./gradlew bootJar`. Needs a local MariaDB server with a passwordless `root` and an empty `master` database, and a MySQL ODBC driver; see `src/test/texttest/README.md` |
 
 ## Known oddities
 
@@ -159,3 +143,8 @@ Not tested:
   H2 database (its log shows `jdbc:h2:mem:...`), so it doesn't test Postgres.
 - Without Docker, `MySqlIntegrationTests` and `PostgresIntegrationTests` are skipped, not failed, so
   a green build doesn't say they ran.
+- Two markup slips that users don't see, so no test checks them (an earlier HTTP-level suite
+  that compared raw HTML found them): the owners list ends each owner's link with a stray
+  `</a></a>`, because `owners/ownersList.html` closes a self-closing `<a .../>` again; and the
+  error page has a paragraph for the exception's message that stays empty, as Spring Boot leaves
+  the message out of error pages by default.

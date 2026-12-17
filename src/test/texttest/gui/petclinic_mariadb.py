@@ -1,4 +1,4 @@
-"""A private MariaDB database for one test of the 'web' suite, used with -v mariadb.
+"""A private MariaDB database for one test of the 'gui' suite, used with -v mariadb.
 
 dbtext creates the database on the local server, the project's own schema creates the tables,
 and the rows come from the test's starting data (mysqldata/petclinic/<table>.json in the
@@ -17,7 +17,7 @@ from dbtext import MySQL_DBText
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
 SCHEMA_FILE = PROJECT_ROOT / "src" / "main" / "resources" / "db" / "mysql" / "schema.sql"
-# Where the starting data is in the sandbox: the dbtext_database_path in config.web.mariadb.
+# Where the starting data is in the sandbox: the dbtext_database_path in config.gui.mariadb.
 # The database's name, petclinicdb_<pid>, makes a setup run write it back to the same place.
 DATA_FOLDER = "mysqldata"
 TABLES_DIR = DATA_FOLDER + "/petclinic"
@@ -65,7 +65,7 @@ class PetClinicTestDB(MySQL_DBText):
     def write_changes(self):
         if not getattr(self, "loaded", False):
             return  # it never held the starting data, so every row would show as deleted
-        self.dumpchanges("db_petclinic_{type}.web", tables_dir=TABLES_DIR)
+        self.dumpchanges("db_petclinic_{type}.gui", tables_dir=TABLES_DIR)
         # A "Database setup run" from TextTest: save the database as the test's starting data
         if "TEXTTEST_DB_SETUP" in os.environ:
             self.write_data(DATA_FOLDER, json_format=True)

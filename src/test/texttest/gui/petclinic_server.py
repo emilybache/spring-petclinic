@@ -1,4 +1,4 @@
-"""Starts and stops the PetClinic application for the Python test rigs ('web' and 'gui').
+"""Starts and stops the PetClinic application for the 'gui' suite's rig.
 
 The application runs from the jar that 'gradlew bootJar' builds, on a free port of its own,
 so that tests can run in parallel. Its log goes to petclinic.log in the sandbox, which isn't
@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
 READY_MESSAGE = "Started PetClinicApplication"
 START_TIMEOUT = 120
 

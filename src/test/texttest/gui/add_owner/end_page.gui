@@ -1,0 +1,24 @@
+
+(Navigation:
+->  Button '':fa-home: Home->  
+:fa-search: Find Owners->  
+:fa-th-list: Veterinarians->  
+:fa-exclamation-triangle: Error->  
+)
+
+Owner Information
+=================
+
+New Owner Created
+Name       *Ada Lovelace*
+Address    12 Analytical Street
+City       London
+Telephone  0123456789
+Edit Owner->  Add New Pet->  
+
+Pets and Visits
+===============
+
+
+Image 'spring-logo.svg'
+

@@ -1,0 +1,29 @@
+
+(Navigation:
+->  Button '':fa-home: Home->  
+:fa-search: Find Owners->  
+:fa-th-list: Veterinarians->  
+:fa-exclamation-triangle: Error->  
+)
+
+Owner
+=====
+
+First Name
+=== ===
+:fa-remove: must not be blank
+Last Name
+=== ===
+:fa-ok:
+Address
+=== ===
+:fa-ok:
+City
+=== ===
+:fa-ok:
+Telephone
+=== ===
+:fa-remove: Telephone must be a 10-digit number
+Button 'Add Owner'
+Image 'spring-logo.svg'
+

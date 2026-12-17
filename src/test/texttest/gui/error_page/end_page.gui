@@ -1,0 +1,16 @@
+
+(Navigation:
+->  Button '':fa-home: Home->  
+:fa-search: Find Owners->  
+:fa-th-list: Veterinarians->  
+:fa-exclamation-triangle: Error->  
+)
+Image 'pets.png'
+
+Something happened...
+=====================
+
+An internal server error occurred.
+
+Image 'spring-logo.svg'
+

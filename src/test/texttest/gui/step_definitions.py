@@ -88,6 +88,28 @@ def find_owners_by_last_name(last_name):
     click_and_wait_for_page(by_test_id("find-owner"))
 
 
+def start_adding_owner():
+    """From the Find Owners page."""
+    click_and_wait_for_page(by_test_id("add-owner"))
+
+
+def enter_owner_details(first_name, last_name, address, city, telephone):
+    enter_text("firstName", first_name)
+    enter_text("lastName", last_name)
+    enter_text("address", address)
+    enter_text("city", city)
+    enter_text("telephone", telephone)
+
+
+def submit_owner():
+    click_and_wait_for_page(by_test_id("submit-owner"))
+
+
+def go_to_error_page():
+    """The menu's 'Error' item, which makes the application fail on purpose."""
+    click_and_wait_for_page(by_test_id("menu-error"))
+
+
 def open_owner(full_name):
     """From the list of owners."""
     click_and_wait_for_page(by_test_id(f"owner {full_name}"))
