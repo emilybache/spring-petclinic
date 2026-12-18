@@ -8,6 +8,7 @@ plugins {
   id 'org.cyclonedx.bom' version '3.6.1'
   id 'io.spring.javaformat' version '0.0.48'
   id "io.spring.nohttp" version "0.0.11"
+  id 'org.texttest'
 }
 
 gradle.startParameter.excludedTaskNames += [ "checkFormatAot", "checkFormatAotTest" ]
@@ -71,21 +72,15 @@ tasks.named('test') {
 // TextTest runs the test rigs with 'java @build/test-rig.args': this task compiles the code
 // and writes that file. It holds the classpath (the application's classes, the rigs' and
 // every dependency), with the right separator for this computer.
-def testRigClasspath = sourceSets.test.runtimeClasspath
-def testRigArgs = layout.buildDirectory.file('test-rig.args')
-tasks.register('testRig') {
+tasks.register('testRig', org.texttest.gradle.JavaArgsFile) {
   group = 'build'
   description = 'Compiles the application and the TextTest rigs, and writes build/test-rig.args.'
-  dependsOn 'testClasses'
-  inputs.files(testRigClasspath)
-  outputs.file(testRigArgs)
-  doLast {
-    def classpath = testRigClasspath.files.collect { it.absolutePath.replace('\\', '/') }.join(File.pathSeparator)
-    testRigArgs.get().asFile.text = "-cp \"${classpath}\"\n"
-  }
+  classpath.from(sourceSets.test.runtimeClasspath)
+  argsFile = layout.buildDirectory.file('test-rig.args')
 }
 
-// Runs the TextTest suites in src/test/texttest in the console, for people, agents and CI:
+// The TextTest suites in src/test/texttest, run in the console by the 'org.texttest' plugin
+// (../texttest-gradle-plugin), for people, agents and CI:
 //   gradlew texttest          every suite that runs anywhere (the 'gui' suite on H2)
 //   gradlew texttestMariadb   the 'gui' suite on MariaDB (-v mariadb): needs a local server
 //   gradlew texttestAll       both
@@ -93,60 +88,30 @@ tasks.register('testRig') {
 // and needs Microsoft Edge. More options go in -PtexttestArgs, e.g. to run one test:
 //   gradlew texttest -PtexttestArgs="-a gui -t ^add_owner$"
 // Every test's sandbox is kept (-keeptmp), failed or not, in build/texttest-tmp/<run>, so a
-// failure can be investigated after the run; 'gradlew clean' removes them.
+// failure can be investigated after the run; 'gradlew clean' removes them. The tests run
+// 'java' from the PATH: the plugin puts the JDK that compiled the code first on it.
 // To view and approve differences, build with 'gradlew testRig bootJar', then use the GUI:
 //   texttest -d src/test/texttest
-def texttestTmp = layout.buildDirectory.dir('texttest-tmp')
-
-// Copies what TextTest prints to the console, and keeps it to check afterwards
-class TeeOutputStream extends OutputStream {
-  final OutputStream console
-  final ByteArrayOutputStream copy = new ByteArrayOutputStream()
-  TeeOutputStream(OutputStream console) { this.console = console }
-  void write(int b) { console.write(b); copy.write(b) }
-  void write(byte[] b, int off, int len) { console.write(b, off, len); copy.write(b, off, len) }
-  void flush() { console.flush() }
+tasks.withType(org.texttest.gradle.TextTestRun).configureEach {
+  dependsOn 'testRig', 'bootJar'
 }
 
-def texttestTask = { String name, String what, List<String> options ->
-  tasks.register(name, Exec) {
-    group = 'verification'
-    description = "Builds the application and the test rigs, and runs ${what}."
-    dependsOn 'testRig', 'bootJar'
-    def extraOptions = findProperty('texttestArgs')?.toString()?.trim()
-    commandLine(['texttestc', '-d', file('src/test/texttest').path, '-con', '-keeptmp'] + options +
-        (extraOptions ? extraOptions.split(/\s+/).toList() : []))
-    environment 'TEXTTEST_TMP', texttestTmp.get().asFile.path
-    // The tests run 'java' from the PATH: use the JDK that runs Gradle, which compiled the code
-    // (Windows calls it 'Path', and the name must match or both are passed.)
-    def pathName = System.getenv().keySet().find { it.equalsIgnoreCase('PATH') } ?: 'PATH'
-    environment pathName, file("${System.getProperty('java.home')}/bin").absolutePath + File.pathSeparator + System.getenv(pathName)
-    // An empty stdin answers "continue" to TextTest's "Approve?" prompt for each failed test
-    standardInput = InputStream.nullInputStream()
-    def output = new TeeOutputStream(System.out)
-    def errors = new TeeOutputStream(System.err)
-    standardOutput = output
-    errorOutput = errors
-    doLast {
-      // When nothing matches the selection, TextTest says so on stderr and exits with 0
-      def printed = output.copy.toString() + errors.copy.toString()
-      if (printed.contains('Rejected Application')) {
-        throw new GradleException("TextTest rejected a suite: no tests ran. See 'Rejected Application' above.")
-      }
-      logger.lifecycle("The tests' sandboxes are kept in ${texttestTmp.get().asFile}")
-    }
-  }
+tasks.named('texttest') {
+  description = 'Builds the application and the test rigs, and runs the TextTest suites in src/test/texttest.'
 }
 
-texttestTask('texttest', 'the TextTest suites in src/test/texttest', [])
-texttestTask('texttestMariadb', "the 'gui' TextTest suite on MariaDB", ['-a', 'gui', '-v', 'mariadb'])
+tasks.register('texttestMariadb', org.texttest.gradle.TextTestRun) {
+  description = "Builds the application and the test rigs, and runs the 'gui' TextTest suite on MariaDB."
+  applications = ['gui']
+  versions = ['mariadb']
+  mustRunAfter 'texttest'
+}
 
 tasks.register('texttestAll') {
   group = 'verification'
   description = 'Runs every TextTest suite, on every database: texttest and texttestMariadb.'
   dependsOn 'texttest', 'texttestMariadb'
 }
-tasks.named('texttestMariadb') { mustRunAfter 'texttest' }
 
 tasks.named('bootJar') {
   // AOT processing is enabled by the native plugin, but ordinary container images

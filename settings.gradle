@@ -1,1 +1,7 @@
+pluginManagement {
+  // The TextTest plugin (id 'org.texttest'), built from a clone of its repository next to this
+  // one until it's published
+  includeBuild('../texttest-gradle-plugin')
+}
+
 rootProject.name = 'spring-petclinic'
