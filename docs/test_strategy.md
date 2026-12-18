@@ -133,9 +133,7 @@ Not tested:
 | All JUnit tests | `./gradlew test` (or `./mvnw test`) |
 | The full build, with every check | `./gradlew build` (or `./mvnw verify`) |
 | The MySQL test against a server that's already running, e.g. a local MariaDB | set `MYSQL_URL=jdbc:mariadb://localhost/petclinic`, then `./gradlew test`. Create the database and user first with `src/main/resources/db/mysql/user.sql` |
-| The TextTest approval tests | `./gradlew texttest`; to view and approve differences, see `src/test/texttest/README.md` |
-| The `gui` approval tests alone | `texttestc -d src/test/texttest -a gui -con`, after `./gradlew bootJar`. Needs Microsoft Edge |
-| The `gui` approval tests on MariaDB | `texttestc -d src/test/texttest -a gui -v mariadb -con`, after `./gradlew bootJar`. Needs a local MariaDB server with a passwordless `root` and an empty `master` database, and a MySQL ODBC driver; see `src/test/texttest/README.md` |
+| The TextTest approval tests | `./gradlew texttest` (`pets`, and `gui` on H2); to view and approve differences, see `src/test/texttest/README.md` |
 
 ## Known oddities
 

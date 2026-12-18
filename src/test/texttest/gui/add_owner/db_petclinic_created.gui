@@ -1,0 +1,10 @@
+owners: [
+  {
+    "address": "12 Analytical Street",
+    "city": "London",
+    "first_name": "Ada",
+    "id": 11,
+    "last_name": "Lovelace",
+    "telephone": "0123456789"
+  }
+]

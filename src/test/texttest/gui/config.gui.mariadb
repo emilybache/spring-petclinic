@@ -1,7 +1,4 @@
-# Read as well as config.gui when run with -v mariadb: the same tests, with the application on
-# MariaDB instead of H2. Each test gets a database of its own on the local server, created
-# from the project's schema (src/main/resources/db/mysql/schema.sql) and loaded with the rows
-# in mysqldata/petclinic, one JSON file per table. A test can replace a table with its own
-# mysqldata/petclinic/<table>.json. Afterwards the rig writes the rows the test created,
-# updated or deleted as db_petclinic_created.gui and so on.
-dbtext_database_path:mysqldata/petclinic
+# Read as well as config.gui when run with -v mariadb: the same tests, with the same results,
+# with the application on MariaDB instead of H2. environment.gui.mariadb tells the rig, which
+# then gives each test a database of its own on the local server, created from the project's
+# schema (src/main/resources/db/mysql/schema.sql). Everything else is in config.gui.

@@ -1,0 +1,9 @@
+pets: [
+  {
+    "birth_date": "2020-05-17",
+    "id": 14,
+    "name": "Fluffy",
+    "owner_id": 1,
+    "type_id": 6
+  }
+]

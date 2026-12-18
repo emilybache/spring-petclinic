@@ -9,8 +9,8 @@ The plan for these suites is in [docs/texttest_demo_plan.md](../../../docs/textt
 | Suite | App | Shows |
 |---|---|---|
 | [`pets`](pets) | `pets` | A Java test rig for library code: the "Add New Pet" form rules, without starting Spring |
-| [`gui`](gui) | `gui` | The whole application in a real browser (headless Edge, driven by Selenium): each test is a use case in the user's words, and each page is printed as text with html2ascii |
-| [`gui`](gui), `-v mariadb` | `gui` | The same tests on MariaDB, each with a private database loaded from JSON files, and the rows each test saved as results (dbtext) |
+| [`gui`](gui) | `gui` | The whole application in a real browser (headless Edge, driven by Selenium): each test is a use case in the user's words, each page is printed as text with html2ascii. Each test has a private H2 database loaded from JSON files, and the rows it saved are results |
+| [`gui`](gui), `-v mariadb` | `gui` | The same tests, with the same results, on MariaDB (dbtext) |
 
 The `pets` suite tests the rules where they're coded, quickly; the `gui` suite tests what users
 do, from end to end. There's no suite at the HTTP level: PetClinic's pages are rendered on the
@@ -25,12 +25,25 @@ need [uv](https://docs.astral.sh/uv/), which installs the Python rig's packages
 (`pyproject.toml` in this folder) the first time it runs, and Microsoft Edge. Selenium
 downloads the matching driver (`msedgedriver`) the first time, so that run needs the network.
 
+| Command | Runs |
+|---|---|
+| `./gradlew texttest` | every suite that runs anywhere: `pets`, and `gui` on H2 |
+| `./gradlew texttestMariadb` | `gui` on MariaDB (needs a local server: see "On MariaDB" below) |
+| `./gradlew texttestAll` | both: every test there is (add `--continue` to run MariaDB even when the first part fails) |
+
+Each one compiles the application and the test rigs, then runs the tests in the console, with
+Gradle's JDK. A failing test fails the build, and so does a selection that matches no test
+(TextTest's "Rejected Application", which it reports with exit code 0). To pass more options,
+e.g. to run one test:
+
 ```
-./gradlew texttest
+./gradlew texttest -PtexttestArgs="-a gui -t ^add_owner$"
 ```
 
-compiles the application and the test rigs, then runs every suite in the console. A failing test
-fails the build. Gradle's JDK runs the tests.
+Every test's sandbox is kept, passed or failed, in `build/texttest-tmp/<run>/`: what the program
+wrote, its log (`gui/<test>/petclinic.log`), and for H2 the database. That's where to look when a
+test fails, after the run. `./gradlew clean` removes them. These commands are the ones to use for
+people, agents and CI alike, so every run keeps what's needed to investigate a failure.
 
 To look at differences and approve them, build first, then open the TextTest GUI:
 
@@ -65,8 +78,8 @@ new results, and approve them.
 Each test is something a user does in the browser, and the pages they saw.
 
 - `gui/gui_rig.py` starts the application (with `petclinic_server.py`) from the jar that
-  `bootJar` builds, on a free port, with a fresh in-memory H2 database loaded with the usual
-  sample data, so the tests run in parallel without seeing each other's data. It waits for
+  `bootJar` builds, on a free port, with a database of its own (see "The database" below), so
+  the tests run in parallel without seeing each other's data. It waits for
   "Started PetClinicApplication", opens headless Edge on the welcome page, runs the test's
   `use_case.py`, and stops the application. The application's log goes to `petclinic.log` in
   the sandbox: not compared, but kept with `-keeptmp`, and the place to look when a page shows
@@ -116,15 +129,48 @@ Know what a printout doesn't show before approving one:
 - If a printout stops early, look in the sandbox's `framework_tmp/*.collate_errs`: html2ascii
   stops at some markup it can't read, without failing.
 
+### The database
+
+Each test has a private database, which starts with the rows in `gui/mysqldata/petclinic`, one
+JSON file per table, and the rows the test saved are results. That's the same on H2 (the
+default) and on MariaDB (`-v mariadb`, below), and so are the results: one approved
+`db_petclinic_created.gui` is checked on both.
+
+- The tables come from the application's own schema (`src/main/resources/db/h2/schema.sql`, or
+  `.../mysql/schema.sql`), so there's no copy of the schema to keep up to date. The rows come
+  from the JSON files, not from the application's `data.sql`; they hold the same sample data.
+- A test can start from different data by having its own `mysqldata/petclinic/<table>.json`: it
+  replaces that table's file, and the other tables still come from the suite's folder.
+- When the use case has run, while the application is still running, the rig compares every
+  table with its starting file and writes what changed: `db_petclinic_created.gui`,
+  `..._updated.gui`, `..._deleted.gui`. Only the files with something in them are written, so a
+  test that only reads has none. So `add_owner` shows the new `owners` row, `add_pet` the new
+  pet and `book_visit` the new visit, while `add_pet_name_taken` and the tests that only look at
+  pages show that nothing was saved.
+- Rows are matched on their primary key. `vet_specialties` has none, so the rig matches its rows
+  on all their columns. New rows get the next id after the starting data's, on both databases.
+- A difference between H2 and MariaDB is a real difference in how the application behaves on
+  them: approve it only as version `mariadb`, and only if that's what the application should do.
+
+On H2 (`gui/petclinic_h2.py`):
+- The database is a file in the sandbox, `petclinicdb.mv.db`, kept with `-keeptmp`. The rig
+  writes the JSON rows as `petclinic_data.sql` in the sandbox, and Spring runs it at startup in
+  place of `data.sql`.
+- Python can't read H2, so `H2Tables` (in `src/test/java`, package `org.springframework.samples.petclinic`)
+  prints the tables as JSON for the rig. Like `PetFormTestRig`, it runs with
+  `java @build/test-rig.args`, so it needs `./gradlew testRig` (which `./gradlew texttest` does). It reads the database through the running application
+  (`AUTO_SERVER=TRUE`), because stopping the application kills it, and H2 might not have written
+  everything to the file by then.
+- The comparison and the file format are dbtext's, as on MariaDB.
+
 ### On MariaDB: `-v mariadb`
 
 ```
-./gradlew bootJar
-texttestc -d src/test/texttest -a gui -v mariadb -con
+./gradlew texttestMariadb
 ```
 
-runs the same tests with the application on MariaDB. `./gradlew texttest` doesn't, as it needs a
-database server. You need:
+runs the same tests with the application on MariaDB (`texttestc ... -a gui -v mariadb`).
+`./gradlew texttest` doesn't, as it needs a database server; `./gradlew texttestAll` does both. You need:
 - a MariaDB (or MySQL) server on `localhost`, whose `root` user has no password, with an empty
   database called `master` (`create database master;`), which dbtext connects to first;
 - a MySQL ODBC driver (`MySQL ODBC ... Unicode Driver`, from MySQL Connector/ODBC; it works with
@@ -136,24 +182,9 @@ How it works:
   files. The environment file sets `PETCLINIC_DATABASE=mariadb`, and the rig then uses
   `petclinic_mariadb.py`.
 - Each test gets its own database on the server, `petclinicdb_<pid>`, dropped at the end. The
-  tables come from the application's own `src/main/resources/db/mysql/schema.sql`, so there's no
-  copy of the schema to keep up to date. The rows come from `gui/mysqldata/petclinic`, one JSON
-  file per table: the same sample data as on H2. The application starts with its `mysql`
-  profile and Spring's own database setup turned off, so it adds nothing to that.
-- A test can start from different data by having its own `mysqldata/petclinic/<table>.json`: it
-  replaces that table's file, and the other tables still come from the suite's folder.
-- When the application has stopped, the rig compares every table with its starting file and
-  writes what changed: `db_petclinic_created.gui`, `..._updated.gui`, `..._deleted.gui`. Only
-  the files with something in them are written, so a test that only reads has none. They're
-  approved as version `mariadb` (`db_petclinic_created.gui.mariadb`), since on H2 there are none.
-  Everything else should be the same on both databases: approve a difference there only as
-  version `mariadb`, and only if the application really does behave differently on MariaDB.
-- So `add_owner` shows the new `owners` row, `add_pet` the new pet and `book_visit` the new
-  visit, while `add_pet_name_taken` and the tests that only look at pages show that nothing
-  was saved.
-- Rows are matched on their primary key. `vet_specialties` has none, so the rig matches its rows
-  on all their columns.
+  application starts with its `mysql` profile and Spring's own database setup turned off, so it
+  adds nothing to the starting data.
 - The "Database setup run" option (`-dbtext-setup-default`, or on the GUI's Running tab) saves
   what a test leaves in the database as that test's own starting data, straight into the test's
-  folder. Run it on a copy of a test, never on one you want to keep. (The rig supports it, but
-  it hasn't been tried with this suite yet.)
+  folder. Run it on a copy of a test, never on one you want to keep. Only on MariaDB: H2 doesn't
+  support it. (The rig supports it, but it hasn't been tried with this suite yet.)

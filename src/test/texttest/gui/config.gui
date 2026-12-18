@@ -2,11 +2,17 @@ full_name:PetClinic - the user interface in a browser
 filename_convention_scheme:standard
 
 # The System Under Test: the whole application, used through headless Edge. The rig starts
-# the jar that 'gradlew bootJar' builds, with a fresh in-memory H2 database, and runs the
-# test's use_case.py (what the user does), with the steps in step_definitions.py.
+# the jar that 'gradlew bootJar' builds, with a database of its own, and runs the test's
+# use_case.py (what the user does), with the steps in step_definitions.py.
 executable:${TEXTTEST_ROOT}/gui_rig.py
 interpreter:uv run --quiet --project ${TEXTTEST_ROOT}/..
 copy_test_path:use_case.py
+
+# The database (H2 here, MariaDB with -v mariadb) starts with the rows in mysqldata/petclinic,
+# one JSON file per table. A test can replace a table with its own
+# mysqldata/petclinic/<table>.json. Afterwards the rig writes the rows the test created,
+# updated or deleted as db_petclinic_created.gui and so on: the same on both databases.
+dbtext_database_path:mysqldata/petclinic
 
 # The rig saves the browser's page as <name>_page.html at each checkpoint. Each one becomes a
 # result, <name>_page.gui, printed as text by html2ascii (from the uitext package).
