@@ -72,19 +72,11 @@ public final class PetFormTestRig {
 		form.forEach(field -> System.out.println("  " + field.getName() + "=" + field.getValue()));
 
 		List<Owner> saved = new ArrayList<>();
-		PetController controller = new PetController(fakeOwnerRepository(saved), fakePetTypeRepository(petTypes));
+		PetTypeRepository petTypeRepository = fakePetTypeRepository(petTypes);
+		PetController controller = new PetController(fakeOwnerRepository(saved), petTypeRepository);
 
-		// Bind the form as Spring MVC does: the controller's own binder setup (allowed
-		// fields, PetValidator) plus the conversions the web layer registers.
 		Pet pet = controller.findPet(1, null);
-		WebDataBinder binder = new WebDataBinder(pet, "pet");
-		DefaultFormattingConversionService conversions = new DefaultFormattingConversionService();
-		conversions.addFormatter(new PetTypeFormatter(fakePetTypeRepository(petTypes)));
-		binder.setConversionService(conversions);
-		controller.initPetBinder(binder);
-		binder.bind(form);
-		binder.validate();
-		BindingResult result = binder.getBindingResult();
+		BindingResult result = bindForm(form, pet, controller, petTypeRepository);
 
 		RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 		String view = controller.processCreationForm(owner, pet, result, redirectAttributes);
@@ -99,6 +91,23 @@ public final class PetFormTestRig {
 			System.out.println("Saved owner " + savedOwner.getFirstName() + " " + savedOwner.getLastName());
 			printPets(savedOwner);
 		}
+	}
+
+	/**
+	 * Fill in the pet from the form fields and validate it, as Spring MVC does: with the
+	 * controller's own binder setup (allowed fields, PetValidator) and the formatters the
+	 * web layer registers.
+	 */
+	private static BindingResult bindForm(MutablePropertyValues form, Pet pet, PetController controller,
+			PetTypeRepository petTypes) {
+		DefaultFormattingConversionService conversions = new DefaultFormattingConversionService();
+		conversions.addFormatter(new PetTypeFormatter(petTypes));
+		WebDataBinder binder = new WebDataBinder(pet, "pet");
+		binder.setConversionService(conversions);
+		controller.initPetBinder(binder);
+		binder.bind(form);
+		binder.validate();
+		return binder.getBindingResult();
 	}
 
 	private static List<PetType> readPetTypes(Path file) throws IOException {
