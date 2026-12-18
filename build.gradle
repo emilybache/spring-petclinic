@@ -85,22 +85,68 @@ tasks.register('testRig') {
   }
 }
 
-// Runs the TextTest suites in src/test/texttest in the console. Needs 'texttestc' and 'uv'
-// on the PATH. The 'gui' suite starts the jar that bootJar builds, and needs Microsoft Edge.
+// Runs the TextTest suites in src/test/texttest in the console, for people, agents and CI:
+//   gradlew texttest          every suite that runs anywhere (the 'gui' suite on H2)
+//   gradlew texttestMariadb   the 'gui' suite on MariaDB (-v mariadb): needs a local server
+//   gradlew texttestAll       both
+// Needs 'texttestc' and 'uv' on the PATH. The 'gui' suite starts the jar that bootJar builds,
+// and needs Microsoft Edge. More options go in -PtexttestArgs, e.g. to run one test:
+//   gradlew texttest -PtexttestArgs="-a gui -t ^add_owner$"
+// Every test's sandbox is kept (-keeptmp), failed or not, in build/texttest-tmp/<run>, so a
+// failure can be investigated after the run; 'gradlew clean' removes them.
 // To view and approve differences, build with 'gradlew testRig bootJar', then use the GUI:
 //   texttest -d src/test/texttest
-tasks.register('texttest', Exec) {
-  group = 'verification'
-  description = 'Builds the application and the test rigs, and runs the TextTest suites in src/test/texttest.'
-  dependsOn 'testRig', 'bootJar'
-  commandLine 'texttestc', '-d', file('src/test/texttest'), '-con'
-  // The tests run 'java' from the PATH: use the JDK that runs Gradle, which compiled the code
-  // (Windows calls it 'Path', and the name must match or both are passed.)
-  def pathName = System.getenv().keySet().find { it.equalsIgnoreCase('PATH') } ?: 'PATH'
-  environment pathName, file("${System.getProperty('java.home')}/bin").absolutePath + File.pathSeparator + System.getenv(pathName)
-  // An empty stdin answers "continue" to TextTest's "Approve?" prompt for each failed test
-  standardInput = InputStream.nullInputStream()
+def texttestTmp = layout.buildDirectory.dir('texttest-tmp')
+
+// Copies what TextTest prints to the console, and keeps it to check afterwards
+class TeeOutputStream extends OutputStream {
+  final OutputStream console
+  final ByteArrayOutputStream copy = new ByteArrayOutputStream()
+  TeeOutputStream(OutputStream console) { this.console = console }
+  void write(int b) { console.write(b); copy.write(b) }
+  void write(byte[] b, int off, int len) { console.write(b, off, len); copy.write(b, off, len) }
+  void flush() { console.flush() }
 }
+
+def texttestTask = { String name, String what, List<String> options ->
+  tasks.register(name, Exec) {
+    group = 'verification'
+    description = "Builds the application and the test rigs, and runs ${what}."
+    dependsOn 'testRig', 'bootJar'
+    def extraOptions = findProperty('texttestArgs')?.toString()?.trim()
+    commandLine(['texttestc', '-d', file('src/test/texttest').path, '-con', '-keeptmp'] + options +
+        (extraOptions ? extraOptions.split(/\s+/).toList() : []))
+    environment 'TEXTTEST_TMP', texttestTmp.get().asFile.path
+    // The tests run 'java' from the PATH: use the JDK that runs Gradle, which compiled the code
+    // (Windows calls it 'Path', and the name must match or both are passed.)
+    def pathName = System.getenv().keySet().find { it.equalsIgnoreCase('PATH') } ?: 'PATH'
+    environment pathName, file("${System.getProperty('java.home')}/bin").absolutePath + File.pathSeparator + System.getenv(pathName)
+    // An empty stdin answers "continue" to TextTest's "Approve?" prompt for each failed test
+    standardInput = InputStream.nullInputStream()
+    def output = new TeeOutputStream(System.out)
+    def errors = new TeeOutputStream(System.err)
+    standardOutput = output
+    errorOutput = errors
+    doLast {
+      // When nothing matches the selection, TextTest says so on stderr and exits with 0
+      def printed = output.copy.toString() + errors.copy.toString()
+      if (printed.contains('Rejected Application')) {
+        throw new GradleException("TextTest rejected a suite: no tests ran. See 'Rejected Application' above.")
+      }
+      logger.lifecycle("The tests' sandboxes are kept in ${texttestTmp.get().asFile}")
+    }
+  }
+}
+
+texttestTask('texttest', 'the TextTest suites in src/test/texttest', [])
+texttestTask('texttestMariadb', "the 'gui' TextTest suite on MariaDB", ['-a', 'gui', '-v', 'mariadb'])
+
+tasks.register('texttestAll') {
+  group = 'verification'
+  description = 'Runs every TextTest suite, on every database: texttest and texttestMariadb.'
+  dependsOn 'texttest', 'texttestMariadb'
+}
+tasks.named('texttestMariadb') { mustRunAfter 'texttest' }
 
 tasks.named('bootJar') {
   // AOT processing is enabled by the native plugin, but ordinary container images
