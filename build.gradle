@@ -134,6 +134,7 @@ checkstyleNohttp {
     exclude '.git/**'
     exclude '.gradle/**'
     exclude '.idea/**'
+    exclude '**/.venv/**'
     exclude '**/*.class'
     exclude '**/*.hprof'
     exclude '**/*.jar'
